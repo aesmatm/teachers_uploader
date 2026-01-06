@@ -1,5 +1,5 @@
 {
-    "apiBaseUrl": "http://192.168.10.12/teachers_uploader/api/viewer",
+    "apiBaseUrl": "http://localhost:8000/api/viewer",
     "viewer_token": null,
     "classroom_code": null,
     "reconnectInterval": 5000,

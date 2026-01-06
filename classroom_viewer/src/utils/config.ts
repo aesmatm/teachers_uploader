@@ -19,18 +19,21 @@ export async function getApiBaseUrl(): Promise<string> {
 
   // Web Fallback: Fetch config.json
   if (typeof window !== 'undefined' && !window.electronAPI) {
-      try {
-          if (!cachedConfig) {
-              const response = await fetch('/config.json');
-              if (response.ok) {
-                  const data = await response.json();
-                  cachedConfig = { ...cachedConfig, ...data };
-              }
-          }
-           if (cachedConfig?.apiBaseUrl) return cachedConfig.apiBaseUrl;
-      } catch (e) {
-          logger.warn("Failed to fetch config.json", e);
+    try {
+      if (!cachedConfig) {
+        const response = await fetch('/config.json');
+        if (response.ok) {
+           const contentType = response.headers.get('content-type');
+           if (contentType && contentType.includes('application/json')) {
+              const data = await response.json();
+              cachedConfig = { ...cachedConfig, ...data };
+           }
+        }
       }
+      if (cachedConfig?.apiBaseUrl) return cachedConfig.apiBaseUrl;
+    } catch (e) {
+      logger.warn("Failed to fetch config.json", e);
+    }
   }
 
   // Fallback to environment variable

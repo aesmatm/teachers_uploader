@@ -3,6 +3,8 @@ services:
   viewer:
     build:
       context: ./classroom_viewer
+      dockerfile: Dockerfile
+    container_name: teachers_uploader_viewer
     ports:
       - "3000:80"
     restart: always
