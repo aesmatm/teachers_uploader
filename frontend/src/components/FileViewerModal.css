@@ -1,0 +1,163 @@
+.file-viewer-content {
+    background: white;
+    border-radius: 1.5rem;
+    padding: 2.5rem;
+    width: 100%;
+    max-width: 600px;
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 2rem;
+    box-shadow: 0 25px 50px -12px rgba(0, 0, 0, 0.25);
+    overflow: hidden;
+}
+
+.close-icon-button {
+    position: absolute;
+    top: 1.5rem;
+    right: 1.5rem;
+    background: transparent;
+    border: none;
+    cursor: pointer;
+    color: #6b7280;
+    padding: 0.5rem;
+    border-radius: 9999px;
+    transition: all 0.2s;
+    z-index: 10;
+}
+
+.close-icon-button:hover {
+    background-color: #f3f4f6;
+    color: #ef4444;
+}
+
+.file-viewer-header {
+    text-align: center;
+    z-index: 10;
+    width: 100%;
+}
+
+.file-viewer-header h3 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    color: #1f2937;
+    margin-bottom: 0.5rem;
+    word-break: break-word;
+    line-height: 1.5;
+}
+
+.file-icon-large {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    padding: 2rem;
+    background: #fff7ed;
+    border-radius: 50%;
+    margin: 1rem 0;
+    z-index: 10;
+    transition: transform 0.3s ease;
+}
+
+.file-icon-large:hover {
+    transform: scale(1.05);
+}
+
+.file-viewer-actions {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1rem;
+    width: 100%;
+    z-index: 10;
+}
+
+.download-button {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.75rem;
+    background-color: #10b981;
+    color: white;
+    font-weight: 600;
+    padding: 0.875rem 2rem;
+    border-radius: 0.75rem;
+    width: 100%;
+    max-width: 300px;
+    transition: all 0.2s;
+    border: none;
+    cursor: pointer;
+    text-decoration: none;
+    font-size: 1rem;
+}
+
+.download-button:hover {
+    background-color: #059669;
+    transform: translateY(-2px);
+    box-shadow: 0 4px 6px -1px rgba(16, 185, 129, 0.2);
+}
+
+.download-note {
+    font-size: 0.875rem;
+    color: #6b7280;
+    text-align: center;
+}
+
+.close-button {
+    background: transparent;
+    border: 1px solid #e5e7eb;
+    color: #374151;
+    padding: 0.75rem 2rem;
+    border-radius: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: all 0.2s;
+    margin-top: 1rem;
+    z-index: 10;
+    font-size: 0.875rem;
+}
+
+.close-button:hover {
+    background: #f9fafb;
+    border-color: #d1d5db;
+    color: #111827;
+}
+
+.decorative-circle {
+    position: absolute;
+    border-radius: 50%;
+    z-index: 0;
+    pointer-events: none;
+}
+
+.circle-1 {
+    width: 200px;
+    height: 200px;
+    background: linear-gradient(135deg, rgba(16, 185, 129, 0.1), rgba(16, 185, 129, 0.05));
+    top: -50px;
+    left: -50px;
+}
+
+.circle-2 {
+    width: 150px;
+    height: 150px;
+    background: linear-gradient(135deg, rgba(245, 158, 11, 0.1), rgba(245, 158, 11, 0.05));
+    bottom: -30px;
+    right: -30px;
+}
+
+/* Arabic RTL support */
+[dir="rtl"] .close-icon-button {
+    right: auto;
+    left: 1.5rem;
+}
+
+[dir="rtl"] .circle-1 {
+    left: auto;
+    right: -50px;
+}
+
+[dir="rtl"] .circle-2 {
+    right: auto;
+    left: -30px;
+}

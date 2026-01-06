@@ -1,0 +1,93 @@
+{
+    "app": {
+        "title": "عارض الفصل الدراسي",
+        "offline": "غير متصل",
+        "reconnecting": "جاري إعادة الاتصال...",
+        "retry": "إعادة المحاولة"
+    },
+    "common": {
+        "close": "إغلاق"
+    },
+    "login": {
+        "schoolName": "الحمدانية الكبري الخاصة",
+        "schoolNameEn": "Al-Hamdanya Grand Private School"
+    },
+    "subjects": {
+        "title": "اختر المادة",
+        "search": "بحث...",
+        "teachersCount": "{{count}} معلم",
+        "filesCount": "{{count}} ملف"
+    },
+    "teachers": {
+        "title": "اختر المعلم",
+        "search": "بحث...",
+        "filesCount": "{{count}} ملف",
+        "back": "رجوع"
+    },
+    "grades": {
+        "title": "اختر الصف",
+        "filesCount": "{{count}} ملف",
+        "back": "رجوع"
+    },
+    "files": {
+        "title": "الملفات",
+        "all": "الكل",
+        "pdf": "PDF",
+        "video": "فيديو",
+        "image": "صور",
+        "worksheet": "أوراق عمل",
+        "exam": "امتحانات",
+        "back": "رجوع",
+        "download": "تحميل",
+        "open": "فتح",
+        "close": "إغلاق",
+        "error": "حدث خطأ في تحميل الملف. يرجى المحاولة مرة أخرى.",
+        "loading": "جاري التحميل...",
+        "pptxNotSupported": "لا يوجد امكانية لفتح pptx داخل النظام",
+        "docxNotSupported": "لا يمكن عرض ملفات Word في العارض. يرجى تحميل الملف وفتحه في Word.",
+        "unknownNotSupported": "لا يمكن عرض هذا النوع من الملفات في العارض.",
+        "unknownType": "نوع ملف غير معروف",
+        "downloadAndOpen": "تحميل وفتح",
+        "opening": "جاري الفتح...",
+        "openInPowerPoint": "فتح في PowerPoint",
+        "openInWord": "فتح في Word",
+        "openInDefault": "فتح في البرنامج الافتراضي",
+        "noFiles": "لا توجد ملفات متاحة",
+        "noPdf": "لا توجد ملفات PDF",
+        "noVideo": "لا توجد ملفات فيديو",
+        "noImage": "لا توجد صور",
+        "noWorksheet": "لا توجد أوراق عمل",
+        "noExam": "لا توجد امتحانات"
+    },
+    "teaching": {
+        "modeActive": "وضع التدريس نشط",
+        "inactive": "وضع التدريس غير نشط",
+        "enableMode": "تفعيل وضع الشرح",
+        "disableMode": "تعطيل وضع التدريس",
+        "tools": "أدوات الرسم",
+        "pen": "قلم",
+        "highlighter": "قلم تمييز",
+        "eraser": "ممحاة",
+        "line": "خط",
+        "rectangle": "مستطيل",
+        "circle": "دائرة",
+        "text": "نص",
+        "laser": "مؤشر ليزر",
+        "undo": "تراجع",
+        "redo": "إعادة",
+        "clearPage": "مسح الصفحة",
+        "clearAll": "مسح الكل",
+        "penSize": "حجم القلم",
+        "activateHotkey": "اضغط Ctrl+Alt+T لتفعيل وضع التدريس",
+        "activateGesture": "اضغط 5 مرات في الزاوية اليمنى العلوية",
+        "persistAnnotations": "حفظ التعليقات",
+        "exportAnnotations": "تصدير التعليقات"
+    },
+    "error": {
+        "title": "حدث خطأ",
+        "message": "عذراً، حدث خطأ غير متوقع. يرجى إعادة تحميل الصفحة أو الاتصال بالدعم الفني.",
+        "details": "تفاصيل الخطأ (للمطورين)",
+        "retry": "إعادة المحاولة",
+        "reload": "إعادة تحميل الصفحة"
+    }
+}

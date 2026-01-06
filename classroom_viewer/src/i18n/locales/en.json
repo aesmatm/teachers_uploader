@@ -1,0 +1,93 @@
+{
+    "app": {
+        "title": "Classroom Viewer",
+        "offline": "Offline",
+        "reconnecting": "Reconnecting...",
+        "retry": "Retry"
+    },
+    "common": {
+        "close": "Close"
+    },
+    "login": {
+        "schoolName": "الحمدانية الكبري الخاصة",
+        "schoolNameEn": "Al-Hamdanya Grand Private School"
+    },
+    "subjects": {
+        "title": "Select Subject",
+        "search": "Search...",
+        "teachersCount": "{{count}} teacher",
+        "filesCount": "{{count}} file"
+    },
+    "teachers": {
+        "title": "Select Teacher",
+        "search": "Search...",
+        "filesCount": "{{count}} file",
+        "back": "Back"
+    },
+    "grades": {
+        "title": "Select Grade",
+        "filesCount": "{{count}} file",
+        "back": "Back"
+    },
+    "files": {
+        "title": "Files",
+        "all": "All",
+        "pdf": "PDF",
+        "video": "Video",
+        "image": "Images",
+        "worksheet": "Worksheets",
+        "exam": "Exams",
+        "back": "Back",
+        "download": "Download",
+        "open": "Open",
+        "close": "Close",
+        "error": "Error loading file. Please try again.",
+        "loading": "Loading...",
+        "pptxNotSupported": "PowerPoint files cannot be displayed in the viewer. Please download and open in PowerPoint.",
+        "docxNotSupported": "Word documents cannot be displayed in the viewer. Please download and open in Word.",
+        "unknownNotSupported": "This file type cannot be displayed in the viewer.",
+        "unknownType": "Unknown file type",
+        "downloadAndOpen": "Download & Open",
+        "opening": "Opening...",
+        "openInPowerPoint": "Open in PowerPoint",
+        "openInWord": "Open in Word",
+        "openInDefault": "Open in Default App",
+        "noFiles": "No files available",
+        "noPdf": "No PDF files",
+        "noVideo": "No video files",
+        "noImage": "No images",
+        "noWorksheet": "No worksheets",
+        "noExam": "No exams"
+    },
+    "teaching": {
+        "modeActive": "Teaching Mode Active",
+        "inactive": "Teaching Mode Inactive",
+        "enableMode": "Enable Teaching Mode",
+        "disableMode": "Disable Teaching Mode",
+        "tools": "Drawing Tools",
+        "pen": "Pen",
+        "highlighter": "Highlighter",
+        "eraser": "Eraser",
+        "line": "Line",
+        "rectangle": "Rectangle",
+        "circle": "Circle",
+        "text": "Text",
+        "laser": "Laser Pointer",
+        "undo": "Undo",
+        "redo": "Redo",
+        "clearPage": "Clear Page",
+        "clearAll": "Clear All",
+        "penSize": "Pen Size",
+        "activateHotkey": "Press Ctrl+Alt+T to activate Teaching Mode",
+        "activateGesture": "Tap 5 times in top-right corner",
+        "persistAnnotations": "Persist Annotations",
+        "exportAnnotations": "Export Annotations"
+    },
+    "error": {
+        "title": "An Error Occurred",
+        "message": "Sorry, an unexpected error occurred. Please reload the page or contact technical support.",
+        "details": "Error Details (for developers)",
+        "retry": "Retry",
+        "reload": "Reload Page"
+    }
+}

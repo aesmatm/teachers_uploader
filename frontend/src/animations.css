@@ -1,0 +1,329 @@
+/* Advanced Animations for Teachers Uploader System */
+
+/* ============================================
+   Button Animations
+   ============================================ */
+
+/* Magnetic Button Effect */
+@keyframes magnetic-pull {
+  0% {
+    transform: translate(0, 0);
+  }
+  50% {
+    transform: translate(var(--mouse-x, 0), var(--mouse-y, 0));
+  }
+  100% {
+    transform: translate(0, 0);
+  }
+}
+
+/* Enhanced Ripple Effect */
+@keyframes ripple-expand {
+  0% {
+    transform: scale(0);
+    opacity: 1;
+  }
+  100% {
+    transform: scale(4);
+    opacity: 0;
+  }
+}
+
+/* Button Shine Effect */
+@keyframes button-shine {
+  0% {
+    transform: translateX(-100%) translateY(-100%) rotate(45deg);
+  }
+  100% {
+    transform: translateX(200%) translateY(200%) rotate(45deg);
+  }
+}
+
+/* ============================================
+   Card Animations
+   ============================================ */
+
+/* Card Entrance Animation */
+@keyframes card-entrance {
+  0% {
+    opacity: 0;
+    transform: translateY(30px) scale(0.95);
+  }
+  100% {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+/* Card Hover Glow */
+@keyframes card-glow {
+  0%, 100% {
+    box-shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1),
+                0 2px 4px -1px rgba(0, 0, 0, 0.06);
+  }
+  50% {
+    box-shadow: 0 20px 25px -5px rgba(31, 111, 84, 0.2),
+                0 10px 10px -5px rgba(31, 111, 84, 0.1);
+  }
+}
+
+/* Card Border Animation */
+@keyframes border-glow {
+  0%, 100% {
+    border-color: rgba(31, 111, 84, 0.3);
+  }
+  50% {
+    border-color: rgba(31, 111, 84, 0.8);
+  }
+}
+
+/* ============================================
+   Icon Animations
+   ============================================ */
+
+/* Icon Spin on Hover */
+@keyframes icon-spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+/* Icon Bounce */
+@keyframes icon-bounce {
+  0%, 100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-10px);
+  }
+}
+
+/* Icon Pulse */
+@keyframes icon-pulse {
+  0%, 100% {
+    transform: scale(1);
+    opacity: 1;
+  }
+  50% {
+    transform: scale(1.2);
+    opacity: 0.8;
+  }
+}
+
+/* ============================================
+   Loading Animations
+   ============================================ */
+
+/* Enhanced Spinner */
+@keyframes spinner-rotate {
+  0% {
+    transform: rotate(0deg);
+  }
+  100% {
+    transform: rotate(360deg);
+  }
+}
+
+/* Loading Dots */
+@keyframes loading-dots {
+  0%, 20% {
+    content: '.';
+  }
+  40% {
+    content: '..';
+  }
+  60%, 100% {
+    content: '...';
+  }
+}
+
+/* ============================================
+   Text Animations
+   ============================================ */
+
+/* Text Fade In */
+@keyframes text-fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(10px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Text Typewriter Effect */
+@keyframes typewriter {
+  from {
+    width: 0;
+  }
+  to {
+    width: 100%;
+  }
+}
+
+/* ============================================
+   Background Animations
+   ============================================ */
+
+/* Animated Background Pattern */
+@keyframes background-shift {
+  0% {
+    background-position: 0% 0%;
+  }
+  50% {
+    background-position: 100% 100%;
+  }
+  100% {
+    background-position: 0% 0%;
+  }
+}
+
+/* Floating Particles */
+@keyframes float-particle {
+  0% {
+    transform: translateY(0) translateX(0);
+    opacity: 0;
+  }
+  10% {
+    opacity: 1;
+  }
+  90% {
+    opacity: 1;
+  }
+  100% {
+    transform: translateY(-100vh) translateX(50px);
+    opacity: 0;
+  }
+}
+
+/* ============================================
+   Utility Classes
+   ============================================ */
+
+/* Apply animations */
+.animate-card-entrance {
+  animation: card-entrance 0.6s ease-out;
+}
+
+.animate-text-fade {
+  animation: text-fade-in 0.8s ease-out;
+}
+
+.animate-icon-spin {
+  animation: icon-spin 1s linear infinite;
+}
+
+.animate-icon-bounce {
+  animation: icon-bounce 1s ease-in-out infinite;
+}
+
+.animate-icon-pulse {
+  animation: icon-pulse 2s ease-in-out infinite;
+}
+
+/* Hover effects */
+.hover-glow:hover {
+  animation: glow-pulse 2s ease-in-out infinite;
+}
+
+.hover-lift-effect {
+  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+}
+
+.hover-lift-effect:hover {
+  transform: translateY(-5px);
+  box-shadow: 0 20px 25px -5px rgba(0, 0, 0, 0.1),
+              0 10px 10px -5px rgba(0, 0, 0, 0.04);
+}
+
+/* Stagger animation delays */
+.stagger-1 {
+  animation-delay: 0.1s;
+}
+
+.stagger-2 {
+  animation-delay: 0.2s;
+}
+
+.stagger-3 {
+  animation-delay: 0.3s;
+}
+
+.stagger-4 {
+  animation-delay: 0.4s;
+}
+
+.stagger-5 {
+  animation-delay: 0.5s;
+}
+
+/* ============================================
+   School Color Specific Animations
+   ============================================ */
+
+/* Orange Glow (Primary Actions) */
+@keyframes orange-glow {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(255, 138, 0, 0.4),
+                0 0 40px rgba(255, 138, 0, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 30px rgba(255, 138, 0, 0.6),
+                0 0 60px rgba(255, 138, 0, 0.4);
+  }
+}
+
+/* Green Glow (Secondary Actions) */
+@keyframes green-glow {
+  0%, 100% {
+    box-shadow: 0 0 20px rgba(31, 111, 84, 0.4),
+                0 0 40px rgba(31, 111, 84, 0.2);
+  }
+  50% {
+    box-shadow: 0 0 30px rgba(31, 111, 84, 0.6),
+                0 0 60px rgba(31, 111, 84, 0.4);
+  }
+}
+
+/* Dark Green Accent */
+@keyframes dark-green-accent {
+  0%, 100% {
+    border-color: rgba(15, 61, 46, 0.3);
+  }
+  50% {
+    border-color: rgba(15, 61, 46, 0.8);
+  }
+}
+
+/* Apply school color animations */
+.animate-orange-glow {
+  animation: orange-glow 2s ease-in-out infinite;
+}
+
+.animate-green-glow {
+  animation: green-glow 2s ease-in-out infinite;
+}
+
+.animate-dark-green-accent {
+  animation: dark-green-accent 2s ease-in-out infinite;
+}
+
+/* ============================================
+   Responsive Animation Adjustments
+   ============================================ */
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+

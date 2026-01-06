@@ -1,0 +1,51 @@
+.offline-screen {
+  width: 100vw;
+  height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background-color: var(--primary-color);
+}
+
+.offline-content {
+  text-align: center;
+  padding: 4rem;
+}
+
+.offline-icon {
+  font-size: 6rem;
+  margin-bottom: 2rem;
+}
+
+.offline-content h2 {
+  font-size: 2.5rem;
+  margin-bottom: 1rem;
+  color: var(--white);
+}
+
+.offline-content p {
+  font-size: 1.5rem;
+  margin-bottom: 2rem;
+  color: rgba(255, 255, 255, 0.8);
+}
+
+.font-cairo {
+  font-family: 'Cairo', sans-serif;
+}
+
+.retry-button {
+  padding: 1rem 2rem;
+  background-color: var(--accent-color);
+  color: var(--white);
+  border: none;
+  border-radius: 12px;
+  font-size: 1.25rem;
+  font-weight: bold;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.retry-button:hover {
+  background-color: #ff9a1a;
+}
+
