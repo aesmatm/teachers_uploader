@@ -1,37 +1,54 @@
 import axios from 'axios';
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
-
+/**
+ * Single source of truth:
+ * All API traffic goes through Nginx → /api
+ */
 const api = axios.create({
-  baseURL: API_BASE_URL,
+  baseURL: '/api',
+  timeout: 30000,
   headers: {
-    'Content-Type': 'application/json',
-    'Accept': 'application/json',
+    Accept: 'application/json',
   },
-  timeout: 30000, // 30 seconds timeout
 });
 
-// Add token to requests
+/**
+ * Attach auth token if exists
+ */
 api.interceptors.request.use((config) => {
   const token = localStorage.getItem('auth_token');
+
   if (token) {
     config.headers.Authorization = `Bearer ${token}`;
   }
+
   return config;
 });
 
-// Handle 401 errors
+/**
+ * Handle auth expiration globally
+ */
 api.interceptors.response.use(
   (response) => response,
   (error) => {
     if (error.response?.status === 401) {
       localStorage.removeItem('auth_token');
       localStorage.removeItem('teacher');
-      window.location.href = '/login';
+
+      /**
+       * IMPORTANT:
+       * Dashboard runs under /dashboard
+       */
+      window.location.href = '/dashboard/login';
     }
+
     return Promise.reject(error);
   }
 );
+
+/* ===========================
+   Types
+=========================== */
 
 export interface LoginRequest {
   username: string;
@@ -78,6 +95,31 @@ export interface File {
   subject?: Subject;
 }
 
+export interface PaginationMeta {
+  total: number;
+  current_page: number;
+  last_page: number;
+  per_page: number;
+}
+
+export interface TeacherFilesPageResponse {
+  data: File[];
+  meta: PaginationMeta;
+}
+
+export interface TeacherFilesStats {
+  files_count: number;
+  subjects_count: number;
+  grades_count: number;
+  last_activity_at?: string | null;
+  subjects?: Array<{ id: number; name_en: string; name_ar: string }>;
+  grades?: Array<{ id: number; name_en: string; name_ar: string }>;
+}
+
+/* ===========================
+   APIs
+=========================== */
+
 export const authApi = {
   login: async (data: LoginRequest): Promise<LoginResponse> => {
     const response = await api.post<LoginResponse>('/auth/teacher/login', data);
@@ -112,37 +154,69 @@ export const filesApi = {
     });
     return response.data;
   },
-  getTeacherFiles: async (teacherId: number): Promise<File[]> => {
-    const response = await api.get<File[]>(`/teachers/${teacherId}/files`);
+
+  getTeacherFilesPage: async (
+    teacherId: number,
+    params?: Record<string, unknown>
+  ): Promise<TeacherFilesPageResponse> => {
+    const response = await api.get<TeacherFilesPageResponse>(
+      `/teachers/${teacherId}/files`,
+      { params }
+    );
     return response.data;
   },
+
+  getTeacherFiles: async (teacherId: number): Promise<File[]> => {
+    const response = await api.get<TeacherFilesPageResponse>(
+      `/teachers/${teacherId}/files`,
+      { params: { page: 1, per_page: 200 } }
+    );
+    return response.data.data;
+  },
+
+  getTeacherStats: async (teacherId: number): Promise<TeacherFilesStats> => {
+    const response = await api.get<{ data: TeacherFilesStats }>(
+      `/teachers/${teacherId}/files/stats`
+    );
+    return response.data.data;
+  },
+
   getFileViewUrl: (fileId: number): string => {
     const token = localStorage.getItem('auth_token');
-    const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
-    return `${baseUrl}/files/${fileId}/view?token=${token}`;
+    return `/api/files/${fileId}/view?token=${token}`;
   },
+
   getFileDownloadUrl: (fileId: number): string => {
     const token = localStorage.getItem('auth_token');
-    const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
-    return `${baseUrl}/files/${fileId}/download?token=${token}`;
+    return `/api/files/${fileId}/download?token=${token}`;
   },
+
   delete: async (fileId: number): Promise<void> => {
     await api.delete(`/files/${fileId}`);
   },
 };
 
 export const profileApi = {
-  updateAvatar: async (avatarFile: globalThis.File): Promise<{ message: string; avatar: string; teacher: LoginResponse['teacher'] }> => {
+  updateAvatar: async (
+    avatarFile: globalThis.File
+  ): Promise<{ message: string; avatar: string; teacher: LoginResponse['teacher'] }> => {
     const formData = new FormData();
     formData.append('avatar', avatarFile);
+
     const response = await api.post('/profile/avatar', formData, {
       headers: {
         'Content-Type': 'multipart/form-data',
       },
     });
+
     return response.data;
   },
-  updatePassword: async (currentPassword: string, newPassword: string, newPasswordConfirmation: string): Promise<{ message: string }> => {
+
+  updatePassword: async (
+    currentPassword: string,
+    newPassword: string,
+    newPasswordConfirmation: string
+  ): Promise<{ message: string }> => {
     const response = await api.post('/profile/password', {
       current_password: currentPassword,
       new_password: newPassword,

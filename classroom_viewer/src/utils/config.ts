@@ -1,66 +1,44 @@
-// Get API base URL from config.json or environment
-import logger from './logger';
 import { STORAGE_KEYS } from './constants';
 
-export let cachedConfig: any = null;
+export type ViewerConfig = {
+  apiBaseUrl: string;
+  viewer_token?: string | null;
+  classroom_code?: string | null;
+  reconnectInterval?: number;
+  cacheEnabled?: boolean;
+  device_id?: string | null;
+};
+
+export let cachedConfig: ViewerConfig | null = null;
+
+export async function loadConfig(): Promise<ViewerConfig> {
+  if (cachedConfig) return cachedConfig;
+
+  if (!window.electronAPI?.getConfig) {
+    throw new Error('Electron API is not available');
+  }
+
+  const config = (await window.electronAPI.getConfig()) as ViewerConfig;
+
+  if (!config || typeof config.apiBaseUrl !== 'string' || !config.apiBaseUrl.trim()) {
+    throw new Error('config.json is missing apiBaseUrl');
+  }
+
+  cachedConfig = config;
+  return config;
+}
 
 export async function getApiBaseUrl(): Promise<string> {
-  // Try to read from Electron API first
-  if (typeof window !== 'undefined' && window.electronAPI) {
-    try {
-      if (!cachedConfig) {
-        cachedConfig = await window.electronAPI.getConfig();
-      }
-      return cachedConfig.apiBaseUrl || 'http://localhost:8000/api/viewer';
-    } catch (error) {
-      logger.error('Error reading config from Electron:', error);
-    }
-  }
-
-  // Web Fallback: Fetch config.json
-  if (typeof window !== 'undefined' && !window.electronAPI) {
-    try {
-      if (!cachedConfig) {
-        const response = await fetch('/config.json');
-        if (response.ok) {
-           const contentType = response.headers.get('content-type');
-           if (contentType && contentType.includes('application/json')) {
-              const data = await response.json();
-              cachedConfig = { ...cachedConfig, ...data };
-           }
-        }
-      }
-      if (cachedConfig?.apiBaseUrl) return cachedConfig.apiBaseUrl;
-    } catch (e) {
-      logger.warn("Failed to fetch config.json", e);
-    }
-  }
-
-  // Fallback to environment variable
-  if (import.meta.env.VITE_API_BASE_URL) {
-    return import.meta.env.VITE_API_BASE_URL;
-  }
-
-  // Default fallback
-  return 'http://localhost:8000/api/viewer';
+  const cfg = await loadConfig();
+  return cfg.apiBaseUrl;
 }
 
 // Synchronous version for immediate use (uses cached value)
 export function getApiBaseUrlSync(): string {
-  if (cachedConfig?.apiBaseUrl) {
-    return cachedConfig.apiBaseUrl;
+  if (!cachedConfig?.apiBaseUrl) {
+    throw new Error('apiBaseUrl is not loaded');
   }
-  return import.meta.env.VITE_API_BASE_URL || 'http://localhost:8000/api/viewer';
-}
-
-// Initialize config on module load (for Electron)
-// Only load if Electron API is available
-if (typeof window !== 'undefined' && window.electronAPI && window.electronAPI.getConfig) {
-  window.electronAPI.getConfig().then((config: any) => {
-    cachedConfig = config;
-  }).catch((error: any) => {
-    logger.error('Error loading config:', error);
-  });
+  return cachedConfig.apiBaseUrl;
 }
 
 // Get viewer token from secure storage or config
@@ -70,30 +48,12 @@ export async function getViewerToken(): Promise<string | null> {
     return cachedConfig.viewer_token;
   }
   
-  // Try secure storage (Electron only)
-  if (typeof window !== 'undefined' && window.electronAPI?.secureStorage) {
-    try {
-      const result = await window.electronAPI.secureStorage.get('viewer_token');
-      if (result.success && result.value) {
-        // Cache in memory for faster access
-        updateConfig({ ...cachedConfig, viewer_token: result.value });
-        return result.value;
-      }
-    } catch (error) {
-      logger.warn('Failed to get token from secure storage:', error);
-    }
-  }
-  
-  // Fallback to localStorage (for web/development)
   if (typeof window !== 'undefined') {
     const storedToken = localStorage.getItem(STORAGE_KEYS.VIEWER_TOKEN);
-    if (storedToken) {
-      return storedToken;
-    }
+    if (storedToken) return storedToken;
   }
-  
-  // Finally check environment variable
-  return import.meta.env.VITE_VIEWER_TOKEN || null;
+
+  return null;
 }
 
 // Synchronous version (uses cached value only)
@@ -102,11 +62,10 @@ export function getViewerTokenSync(): string | null {
     return cachedConfig.viewer_token;
   }
   
-  // Fallback to localStorage for immediate access
   if (typeof window !== 'undefined') {
-    return localStorage.getItem('viewer_token');
+    return localStorage.getItem(STORAGE_KEYS.VIEWER_TOKEN);
   }
-  
+
   return null;
 }
 
@@ -115,7 +74,11 @@ export function getClassroomCode(): string | null {
   if (cachedConfig?.classroom_code) {
     return cachedConfig.classroom_code;
   }
-  return import.meta.env.VITE_CLASSROOM_CODE || null;
+  if (typeof window !== 'undefined') {
+    const stored = localStorage.getItem('classroom_code');
+    return stored || null;
+  }
+  return null;
 }
 
 // Get device ID from config or generate one
@@ -139,6 +102,3 @@ export function getDeviceId(): string {
 export function updateConfig(config: any): void {
   cachedConfig = config;
 }
-
-
-

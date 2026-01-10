@@ -40,7 +40,8 @@ const PermissionsPage: React.FC = () => {
   const loadPermissions = async () => {
     try {
       const response = await adminPermissionsApi.getAll();
-      setPermissions(response.data.data || []);
+      const permissionsData = response.data?.data || response.data || [];
+      setPermissions(Array.isArray(permissionsData) ? permissionsData : []);
     } catch (error) {
       // Handle error
     } finally {

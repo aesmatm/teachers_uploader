@@ -4,7 +4,9 @@ namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
 use App\Models\AdminUser;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Validation\Rule;
 
@@ -13,11 +15,62 @@ class AdminUserController extends Controller
     /**
      * Display a listing of admin users
      */
-    public function index()
+    public function index(Request $request): JsonResponse
     {
-        $users = AdminUser::with('roles')
-            ->orderBy('created_at', 'desc')
-            ->get();
+        $query = AdminUser::query()
+            ->select('id', 'name_en', 'name_ar', 'email', 'is_active', 'last_login_at', 'created_at')
+            ->with(['roles:id,name_en,name_ar'])
+            ->orderBy('created_at', 'desc');
+
+        $page = $request->get('page');
+        $perPage = $request->get('per_page');
+
+        if ($page !== null || $perPage !== null) {
+            $perPageValue = (int) $request->get('per_page', 50);
+            $perPageValue = max(1, min($perPageValue, 200));
+
+            $adminUsersVersionKey = 'admin_users_version';
+            $version = (int) Cache::get($adminUsersVersionKey, 1);
+            if ($version < 1) {
+                $version = 1;
+                Cache::forever($adminUsersVersionKey, $version);
+            }
+
+            $cacheKey = 'admin_users_v' . $version . '_' . md5(json_encode($request->query()));
+            $result = Cache::remember($cacheKey, 60, function () use ($query, $perPageValue) {
+                return $query->paginate($perPageValue);
+            });
+
+            $data = collect($result->items())->map(function ($user) {
+                return [
+                    'id' => $user->id,
+                    'name_en' => $user->name_en,
+                    'name_ar' => $user->name_ar,
+                    'email' => $user->email,
+                    'is_active' => $user->is_active,
+                    'last_login_at' => $user->last_login_at?->toISOString(),
+                    'roles' => $user->roles->map(function ($role) {
+                        return [
+                            'id' => $role->id,
+                            'name_en' => $role->name_en,
+                            'name_ar' => $role->name_ar,
+                        ];
+                    }),
+                ];
+            });
+
+            return response()->json([
+                'data' => $data,
+                'meta' => [
+                    'total' => $result->total(),
+                    'current_page' => $result->currentPage(),
+                    'last_page' => $result->lastPage(),
+                    'per_page' => $result->perPage(),
+                ],
+            ]);
+        }
+
+        $users = $query->get();
 
         return response()->json([
             'data' => $users->map(function ($user) {
@@ -61,6 +114,10 @@ class AdminUserController extends Controller
             'password' => Hash::make($validated['password']),
             'is_active' => true,
         ]);
+        Cache::forget('admin_stats');
+        $adminUsersVersionKey = 'admin_users_version';
+        $currentAdminUsersVersion = Cache::get($adminUsersVersionKey, 1);
+        Cache::forever($adminUsersVersionKey, ((int) $currentAdminUsersVersion) + 1);
 
         if (isset($validated['role_ids'])) {
             $user->roles()->sync($validated['role_ids']);
@@ -135,6 +192,9 @@ class AdminUserController extends Controller
 
         $user->update($validated);
         $user->load('roles');
+        $adminUsersVersionKey = 'admin_users_version';
+        $currentAdminUsersVersion = Cache::get($adminUsersVersionKey, 1);
+        Cache::forever($adminUsersVersionKey, ((int) $currentAdminUsersVersion) + 1);
 
         return response()->json([
             'message' => 'Admin user updated successfully',
@@ -165,6 +225,9 @@ class AdminUserController extends Controller
         ]);
 
         $user->update(['is_active' => $validated['is_active']]);
+        $adminUsersVersionKey = 'admin_users_version';
+        $currentAdminUsersVersion = Cache::get($adminUsersVersionKey, 1);
+        Cache::forever($adminUsersVersionKey, ((int) $currentAdminUsersVersion) + 1);
 
         return response()->json([
             'message' => $validated['is_active'] ? 'Admin user enabled successfully' : 'Admin user disabled successfully',
@@ -187,6 +250,9 @@ class AdminUserController extends Controller
         $user->update([
             'password' => Hash::make($validated['new_password']),
         ]);
+        $adminUsersVersionKey = 'admin_users_version';
+        $currentAdminUsersVersion = Cache::get($adminUsersVersionKey, 1);
+        Cache::forever($adminUsersVersionKey, ((int) $currentAdminUsersVersion) + 1);
 
         return response()->json([
             'message' => 'Password reset successfully',
@@ -205,6 +271,9 @@ class AdminUserController extends Controller
 
         $user->roles()->sync($validated['role_ids']);
         $user->load('roles');
+        $adminUsersVersionKey = 'admin_users_version';
+        $currentAdminUsersVersion = Cache::get($adminUsersVersionKey, 1);
+        Cache::forever($adminUsersVersionKey, ((int) $currentAdminUsersVersion) + 1);
 
         return response()->json([
             'message' => 'Roles updated successfully',

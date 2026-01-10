@@ -1,11 +1,18 @@
 import React, { useState } from 'react';
 import { useTranslation } from 'react-i18next';
-import { ExternalLink, X, Loader2 } from 'lucide-react';
+import { ExternalLink, X, Loader2, ChevronLeft, ChevronRight, ZoomIn, ZoomOut } from 'lucide-react';
 import { getFileIcon } from '../utils/iconHelpers';
 import logger from '../utils/logger';
 import { getViewerTokenSync } from '../utils/config';
 import InteractiveBoard from './InteractiveBoard';
+import { Document, Page } from 'react-pdf';
+import { pdfjs } from 'react-pdf';
+import workerSrc from 'pdfjs-dist/build/pdf.worker.min.mjs?url';
+import 'react-pdf/dist/Page/AnnotationLayer.css';
+import 'react-pdf/dist/Page/TextLayer.css';
 import './FileViewer.css';
+
+pdfjs.GlobalWorkerOptions.workerSrc = workerSrc;
 
 interface File {
   id: number;
@@ -24,7 +31,24 @@ interface FileViewerProps {
 const FileViewer: React.FC<FileViewerProps> = ({ file, streamUrl, onClose }) => {
   const { t, i18n } = useTranslation();
   const [isDownloading, setIsDownloading] = useState(false);
+  const [numPages, setNumPages] = useState<number | null>(null);
+  const [pageNumber, setPageNumber] = useState(1);
+  const [scale, setScale] = useState(1.0);
+  const [pdfError, setPdfError] = useState<string | null>(null);
   const isArabic = i18n.language === 'ar';
+
+  const onDocumentLoadSuccess = ({ numPages }: { numPages: number }) => {
+    setNumPages(numPages);
+    setPageNumber(1);
+    setPdfError(null);
+  };
+
+  const changePage = (offset: number) => {
+    setPageNumber(prevPageNumber => prevPageNumber + offset);
+  };
+
+  const previousPage = () => changePage(-1);
+  const nextPage = () => changePage(1);
 
   const getAuthenticatedStreamUrl = () => {
     const token = getViewerTokenSync();
@@ -78,12 +102,91 @@ const FileViewer: React.FC<FileViewerProps> = ({ file, streamUrl, onClose }) => 
     // PDF
     if (type.includes('pdf') || extension === 'pdf') {
       return (
-        <div className="w-full h-full bg-gray-50 rounded-2xl overflow-hidden">
-          <iframe
-            src={`${authUrl}#toolbar=0`}
-            className="w-full h-full border-none"
-            title={file.file_name}
-          />
+        <div className="w-full h-full flex flex-col bg-gray-50 rounded-2xl overflow-hidden relative">
+          <div className="flex-1 overflow-auto flex justify-center p-4">
+            <Document
+              file={authUrl}
+              onLoadSuccess={onDocumentLoadSuccess}
+              onLoadError={(error) => {
+                logger.error('PDF load error', error);
+                setPdfError(error instanceof Error ? error.message : String(error));
+              }}
+              onSourceError={(error) => {
+                logger.error('PDF source error', error);
+                setPdfError(error instanceof Error ? error.message : String(error));
+              }}
+              options={{ withCredentials: false }}
+              loading={
+                <div className="flex items-center justify-center h-full">
+                  <Loader2 className="w-8 h-8 animate-spin text-primary" />
+                </div>
+              }
+              error={
+                <div className="flex flex-col items-center justify-center h-full text-red-500 gap-2">
+                  <p>{t('common.error_loading_file') || 'Error loading PDF'}</p>
+                  {pdfError ? <p className="text-xs text-gray-500">{pdfError}</p> : null}
+                </div>
+              }
+              className="max-w-full"
+            >
+              <Page
+                pageNumber={pageNumber}
+                scale={scale}
+                renderTextLayer={false}
+                renderAnnotationLayer={false}
+                className="shadow-lg"
+              />
+            </Document>
+          </div>
+
+          {/* PDF Controls */}
+          {numPages && (
+            <div className="absolute bottom-6 left-1/2 transform -translate-x-1/2 bg-white/90 backdrop-blur shadow-lg rounded-full px-6 py-3 flex items-center gap-4 z-10">
+              <button
+                type="button"
+                disabled={pageNumber <= 1}
+                onClick={previousPage}
+                className="p-2 hover:bg-gray-100 rounded-full disabled:opacity-30 transition-colors"
+              >
+                <ChevronLeft className={`w-5 h-5 ${isArabic ? 'rotate-180' : ''}`} />
+              </button>
+
+              <span className="font-medium text-gray-700 min-w-[80px] text-center">
+                {pageNumber} / {numPages}
+              </span>
+
+              <button
+                type="button"
+                disabled={pageNumber >= numPages}
+                onClick={nextPage}
+                className="p-2 hover:bg-gray-100 rounded-full disabled:opacity-30 transition-colors"
+              >
+                <ChevronRight className={`w-5 h-5 ${isArabic ? 'rotate-180' : ''}`} />
+              </button>
+
+              <div className="w-px h-6 bg-gray-300 mx-2" />
+
+              <button
+                type="button"
+                onClick={() => setScale(s => Math.max(0.5, s - 0.1))}
+                className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+              >
+                <ZoomOut className="w-5 h-5" />
+              </button>
+
+              <span className="text-sm font-medium text-gray-600 w-[40px] text-center">
+                {Math.round(scale * 100)}%
+              </span>
+
+              <button
+                type="button"
+                onClick={() => setScale(s => Math.min(2.0, s + 0.1))}
+                className="p-2 hover:bg-gray-100 rounded-full transition-colors"
+              >
+                <ZoomIn className="w-5 h-5" />
+              </button>
+            </div>
+          )}
         </div>
       );
     }
@@ -137,9 +240,11 @@ const FileViewer: React.FC<FileViewerProps> = ({ file, streamUrl, onClose }) => 
           logger.error('Failed to open file:', result.error);
           // Fallback disabled to prevent downloading to device
           console.warn('Download disabled: Open failed');
+          alert(t('files.openFileFailed') + (result.error ? `\n(${result.error})` : ''));
         }
       } catch (error: any) {
         logger.error('Error in downloadAndOpen:', error);
+        alert(t('files.openFileFailed'));
       } finally {
         setIsDownloading(false);
       }

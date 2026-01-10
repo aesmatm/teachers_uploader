@@ -1,14 +1,68 @@
+# =========================
+# Git
+# =========================
 .git
 .gitignore
+
+# =========================
+# Environment files
+# =========================
 .env
-.env.backup
-.env.production
-.phpunit.result.cache
+.env.*
+config.json
+
+# =========================
+# Node / Frontend
+# =========================
 node_modules
+**/node_modules
+npm-debug.log
+yarn-error.log
+dist
+dist-*
+.vite
+.vite-cache
+frontend/node_modules
+classroom_viewer/node_modules
+
+# =========================
+# Electron (FORBIDDEN IN DOCKER)
+# =========================
+dist-electron
+app.asar
+electron
+*.exe
+classroom_viewer/dist
+classroom_viewer/dist-electron
+classroom_viewer/release
+
+# =========================
+# Laravel
+# =========================
 vendor
-storage/logs/*
+**/vendor
+storage/*.key
+storage/*.log
 storage/framework/cache/*
 storage/framework/sessions/*
 storage/framework/views/*
-!.gitkeep
+storage/logs/*
+public/storage
+bootstrap/cache/*
 
+# =========================
+# Tests & caches
+# =========================
+.phpunit.result.cache
+
+# =========================
+# Logs
+# =========================
+*.log
+**/*.log
+
+# =========================
+# OS junk
+# =========================
+.DS_Store
+Thumbs.db

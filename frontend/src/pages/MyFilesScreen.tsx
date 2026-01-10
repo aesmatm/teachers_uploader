@@ -17,54 +17,57 @@ const MyFilesScreen: React.FC = () => {
   const { teacher } = useAuth();
   const navigate = useNavigate();
   const [searchParams] = useSearchParams();
-  const [files, setFiles] = useState<File[]>([]);
   const [filteredFiles, setFilteredFiles] = useState<File[]>([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
+  const [total, setTotal] = useState(0);
   const [error, setError] = useState('');
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
   const [viewMode, setViewMode] = useState<ViewMode>('grid-large');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
 
-  const loadFiles = useCallback(async () => {
+  const loadFiles = useCallback(async (pageToLoad: number, append: boolean) => {
     if (!teacher) return;
 
-    setLoading(true);
+    if (!append) {
+      setLoading(true);
+    }
     try {
-      const data = await filesApi.getTeacherFiles(teacher.id);
-      setFiles(data);
-      setFilteredFiles(data);
+      const gradeId = searchParams.get('grade_id');
+      const subjectId = searchParams.get('subject_id');
+
+      const response = await filesApi.getTeacherFilesPage(teacher.id, {
+        page: pageToLoad,
+        per_page: 30,
+        grade_id: gradeId || undefined,
+        subject_id: subjectId || undefined,
+      });
+
+      setPage(response.meta.current_page);
+      setLastPage(response.meta.last_page);
+      setTotal(response.meta.total);
+
+      setFilteredFiles((prev) => (append ? [...prev, ...response.data] : response.data));
     } catch (err) {
       setError(t('common.error'));
     } finally {
-      setLoading(false);
+      if (!append) {
+        setLoading(false);
+      }
     }
-  }, [teacher, t]);
+  }, [teacher, t, searchParams]);
 
   useEffect(() => {
     if (teacher) {
-      loadFiles();
+      loadFiles(1, false);
     }
   }, [teacher, loadFiles]);
-
-  // Update filtered files when files or params change
-  useEffect(() => {
-    const gradeId = searchParams.get('grade_id');
-    const subjectId = searchParams.get('subject_id');
-
-    let filtered = files;
-    if (gradeId) {
-      filtered = filtered.filter(f => f.grade_id === parseInt(gradeId));
-    }
-    if (subjectId) {
-      filtered = filtered.filter(f => f.subject_id === parseInt(subjectId));
-    }
-    setFilteredFiles(filtered);
-  }, [files, searchParams]);
 
   const handleDelete = async (fileId: number) => {
     try {
       await filesApi.delete(fileId);
-      setFiles(files.filter((f) => f.id !== fileId));
+      setFilteredFiles((prev) => prev.filter((f) => f.id !== fileId));
       setDeleteConfirm(null);
     } catch (err) {
       setError(t('common.error'));
@@ -88,13 +91,13 @@ const MyFilesScreen: React.FC = () => {
 
   const getFileViewUrl = (file: File): string => {
     const token = localStorage.getItem('auth_token');
-    const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+    const baseUrl = import.meta.env.VITE_API_URL || '/api';
     return `${baseUrl}/files/${file.id}/view?token=${token}`;
   };
 
   const getFileDownloadUrl = (file: File): string => {
     const token = localStorage.getItem('auth_token');
-    const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+    const baseUrl = import.meta.env.VITE_API_URL || '/api';
     return `${baseUrl}/files/${file.id}/download?token=${token}`;
   };
 
@@ -242,7 +245,8 @@ const MyFilesScreen: React.FC = () => {
                 {t('myFiles.title')}
               </h1>
               <p className={`text-gray-600 ${isArabic ? 'font-cairo' : ''}`} style={{ fontFamily: isArabic ? 'Cairo, sans-serif' : undefined }}>
-                {filteredFiles.length} {filteredFiles.length === 1 ? t('myFiles.file') : t('myFiles.files')}
+                {total > 0 ? `${filteredFiles.length} / ${total}` : filteredFiles.length}{' '}
+                {filteredFiles.length === 1 ? t('myFiles.file') : t('myFiles.files')}
               </p>
             </div>
             <div className="flex items-center gap-3">
@@ -253,8 +257,8 @@ const MyFilesScreen: React.FC = () => {
                   whileHover={{ scale: 1.1, rotate: 5 }}
                   whileTap={{ scale: 0.95 }}
                   className={`p-2 rounded-lg transition-all duration-300 ${viewMode === 'grid-large'
-                      ? 'bg-school-green text-white shadow-md'
-                      : 'text-gray-600 hover:bg-school-green/10 hover:text-school-green'
+                    ? 'bg-school-green text-white shadow-md'
+                    : 'text-gray-600 hover:bg-school-green/10 hover:text-school-green'
                     }`}
                   title={t('myFiles.largeGrid')}
                 >
@@ -273,8 +277,8 @@ const MyFilesScreen: React.FC = () => {
                   whileHover={{ scale: 1.1, rotate: -5 }}
                   whileTap={{ scale: 0.95 }}
                   className={`p-2 rounded-lg transition-all duration-300 ${viewMode === 'grid-small'
-                      ? 'bg-school-green text-white shadow-md'
-                      : 'text-gray-600 hover:bg-school-green/10 hover:text-school-green'
+                    ? 'bg-school-green text-white shadow-md'
+                    : 'text-gray-600 hover:bg-school-green/10 hover:text-school-green'
                     }`}
                   title={t('myFiles.smallGrid')}
                 >
@@ -293,8 +297,8 @@ const MyFilesScreen: React.FC = () => {
                   whileHover={{ scale: 1.1, rotate: 5 }}
                   whileTap={{ scale: 0.95 }}
                   className={`p-2 rounded-lg transition-all duration-300 ${viewMode === 'list'
-                      ? 'bg-school-green text-white shadow-md'
-                      : 'text-gray-600 hover:bg-school-green/10 hover:text-school-green'
+                    ? 'bg-school-green text-white shadow-md'
+                    : 'text-gray-600 hover:bg-school-green/10 hover:text-school-green'
                     }`}
                   title={t('myFiles.listView')}
                 >
@@ -457,8 +461,8 @@ const MyFilesScreen: React.FC = () => {
         ) : (
           // Grid View (Large or Small)
           <div className={`grid gap-6 ${viewMode === 'grid-large'
-              ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
-              : 'grid-cols-2 md:grid-cols-4 lg:grid-cols-6'
+            ? 'grid-cols-1 md:grid-cols-2 lg:grid-cols-3'
+            : 'grid-cols-2 md:grid-cols-4 lg:grid-cols-6'
             }`}>
             <AnimatePresence>
               {filteredFiles.map((file) => (
@@ -482,10 +486,12 @@ const MyFilesScreen: React.FC = () => {
                     </h3>
                     <div className="space-y-1 text-xs text-gray-600 mb-3">
                       <p className={`${isArabic ? 'font-cairo' : ''}`} style={{ fontFamily: isArabic ? 'Cairo, sans-serif' : undefined }}>
-                        <span className="font-medium">{t('myFiles.grade')}:</span> {file.grade?.name_en}
+                        <span className="font-medium">{t('myFiles.grade')}:</span>{' '}
+                        {file.grade ? (isArabic ? file.grade.name_ar : file.grade.name_en) : '-'}
                       </p>
                       <p className={`${isArabic ? 'font-cairo' : ''}`} style={{ fontFamily: isArabic ? 'Cairo, sans-serif' : undefined }}>
-                        <span className="font-medium">{t('myFiles.subject')}:</span> {file.subject?.name_en}
+                        <span className="font-medium">{t('myFiles.subject')}:</span>{' '}
+                        {file.subject ? (isArabic ? file.subject.name_ar : file.subject.name_en) : '-'}
                       </p>
                       <p className={`${isArabic ? 'font-cairo' : ''}`} style={{ fontFamily: isArabic ? 'Cairo, sans-serif' : undefined }}>
                         {formatFileSize(file.file_size)} • {formatDate(file.created_at)}
@@ -513,6 +519,18 @@ const MyFilesScreen: React.FC = () => {
                 </motion.div>
               ))}
             </AnimatePresence>
+          </div>
+        )}
+
+        {page < lastPage && (
+          <div className="mt-8 flex justify-center">
+            <button
+              onClick={() => loadFiles(page + 1, true)}
+              className={`px-6 py-3 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors text-school-dark-green font-semibold ${isArabic ? 'font-cairo' : ''}`}
+              style={{ fontFamily: isArabic ? 'Cairo, sans-serif' : undefined }}
+            >
+              {t('common.loadMore') || (isArabic ? 'تحميل المزيد' : 'Load more')}
+            </button>
           </div>
         )}
       </main>

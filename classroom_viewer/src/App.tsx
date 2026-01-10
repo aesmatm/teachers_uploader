@@ -13,7 +13,7 @@ import ErrorBoundary from './components/ErrorBoundary';
 
 function App() {
   const { t, i18n } = useTranslation();
-  const { isOnline, isChecking } = useApiHealth();
+  const { isOnline, isChecking, authError } = useApiHealth();
 
   // Set initial direction
   useEffect(() => {
@@ -35,6 +35,14 @@ function App() {
   // Show offline screen only if we've finished checking and we're offline
   if (!isChecking && !isOnline) {
     return <OfflineScreen onRetry={() => window.location.reload()} />;
+  }
+
+  if (!isChecking && authError) {
+    const msg =
+      i18n.language === 'ar'
+        ? 'لا يمكن الاتصال لأن بيانات config.json غير صحيحة (apiBaseUrl / viewer_token / classroom_code).'
+        : 'Cannot connect: config.json values are invalid (apiBaseUrl / viewer_token / classroom_code).';
+    return <OfflineScreen message={msg} onRetry={() => window.location.reload()} />;
   }
 
   // Show loading state while checking

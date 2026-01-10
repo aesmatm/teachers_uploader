@@ -28,6 +28,7 @@ Route::middleware('auth:sanctum')->group(function () {
     // File routes
     Route::post('/files/upload', [FileController::class, 'upload']);
     Route::get('/teachers/{teacher}/files', [FileController::class, 'index']);
+    Route::get('/teachers/{teacher}/files/stats', [FileController::class, 'stats']);
     Route::delete('/files/{file}', [FileController::class, 'destroy']);
 
     // Profile routes

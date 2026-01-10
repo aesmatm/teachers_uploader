@@ -6,9 +6,7 @@ import { useAdminAuth } from '../context/AdminAuthContext';
 import LanguageToggle from '../components/LanguageToggle';
 import { motion } from 'framer-motion';
 import logoImage from './logo.png';
-import axios from 'axios';
-
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000/api';
+import api from '../services/api';
 
 interface AdminUserData {
   id: number;
@@ -57,11 +55,13 @@ const UnifiedLoginPage: React.FC = () => {
     setLoading(true);
 
     try {
-      const payload = email.includes('@')
-        ? { email, password }
-        : { username: email, password };
-      const response = await axios.post<UnifiedLoginResponse>(
-        `${API_BASE_URL}/auth/login`,
+      const trimmedInput = email.trim();
+      const payload = trimmedInput.includes('@')
+        ? { email: trimmedInput, password }
+        : { username: trimmedInput, password };
+
+      const response = await api.post<UnifiedLoginResponse>(
+        '/auth/login',
         payload
       );
 
@@ -117,7 +117,7 @@ const UnifiedLoginPage: React.FC = () => {
               {/* Decorative Elements */}
               <div className="absolute top-0 right-0 w-64 h-64 bg-white/5 rounded-full -mr-32 -mt-32" />
               <div className="absolute bottom-0 left-0 w-48 h-48 bg-white/5 rounded-full -ml-24 -mb-24" />
-              
+
               <div className="relative z-10">
                 {/* Logo and School Name */}
                 <div className="mb-8">
@@ -127,9 +127,9 @@ const UnifiedLoginPage: React.FC = () => {
                     transition={{ duration: 0.5, delay: 0.3 }}
                     className="flex justify-center mb-6"
                   >
-                    <img 
-                      src={logoImage} 
-                      alt="School Logo" 
+                    <img
+                      src={logoImage}
+                      alt="School Logo"
                       className="h-24 w-auto object-contain"
                     />
                   </motion.div>
@@ -159,13 +159,13 @@ const UnifiedLoginPage: React.FC = () => {
                   transition={{ duration: 0.5, delay: 0.6 }}
                   className="mb-8"
                 >
-                  <h2 
+                  <h2
                     className={`text-2xl lg:text-3xl font-bold text-white mb-3 ${isArabic ? 'font-cairo' : ''}`}
                     style={{ fontFamily: isArabic ? 'Cairo, sans-serif' : undefined }}
                   >
                     {t('login.welcomeTitle')}
                   </h2>
-                  <p 
+                  <p
                     className={`text-lg text-white/90 leading-relaxed ${isArabic ? 'font-cairo' : ''}`}
                     style={{ fontFamily: isArabic ? 'Cairo, sans-serif' : undefined }}
                   >
@@ -179,7 +179,7 @@ const UnifiedLoginPage: React.FC = () => {
                   animate={{ opacity: 1, y: 0 }}
                   transition={{ duration: 0.5, delay: 0.7 }}
                 >
-                  <h3 
+                  <h3
                     className={`text-xl font-semibold text-white mb-4 ${isArabic ? 'font-cairo' : ''}`}
                     style={{ fontFamily: isArabic ? 'Cairo, sans-serif' : undefined }}
                   >
@@ -200,15 +200,15 @@ const UnifiedLoginPage: React.FC = () => {
                         className={`flex items-center text-white/90 ${isArabic ? 'font-cairo' : ''}`}
                         style={{ fontFamily: isArabic ? 'Cairo, sans-serif' : undefined }}
                       >
-                        <svg 
-                          className="w-5 h-5 mr-3 text-school-orange flex-shrink-0" 
-                          fill="currentColor" 
+                        <svg
+                          className="w-5 h-5 mr-3 text-school-orange flex-shrink-0"
+                          fill="currentColor"
                           viewBox="0 0 20 20"
                         >
-                          <path 
-                            fillRule="evenodd" 
-                            d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z" 
-                            clipRule="evenodd" 
+                          <path
+                            fillRule="evenodd"
+                            d="M10 18a8 8 0 100-16 8 8 0 000 16zm3.707-9.293a1 1 0 00-1.414-1.414L9 10.586 7.707 9.293a1 1 0 00-1.414 1.414l2 2a1 1 0 001.414 0l4-4z"
+                            clipRule="evenodd"
                           />
                         </svg>
                         <span>{t(`login.features.${feature}`)}</span>
@@ -257,7 +257,7 @@ const UnifiedLoginPage: React.FC = () => {
                   transition={{ duration: 0.5, delay: 0.4 }}
                   className="mb-8 text-center"
                 >
-                  <h2 
+                  <h2
                     className={`text-3xl font-bold text-school-dark-green mb-2 ${isArabic ? 'font-cairo' : ''}`}
                     style={{ fontFamily: isArabic ? 'Cairo, sans-serif' : undefined }}
                   >
@@ -294,8 +294,8 @@ const UnifiedLoginPage: React.FC = () => {
                   )}
 
                   <div>
-                    <label 
-                      htmlFor="email" 
+                    <label
+                      htmlFor="email"
                       className={`block text-sm font-semibold text-school-dark-green mb-2 ${isArabic ? 'font-cairo' : ''}`}
                       style={{ fontFamily: isArabic ? 'Cairo, sans-serif' : undefined }}
                     >
@@ -315,8 +315,8 @@ const UnifiedLoginPage: React.FC = () => {
                   </div>
 
                   <div>
-                    <label 
-                      htmlFor="password" 
+                    <label
+                      htmlFor="password"
                       className={`block text-sm font-semibold text-school-dark-green mb-2 ${isArabic ? 'font-cairo' : ''}`}
                       style={{ fontFamily: isArabic ? 'Cairo, sans-serif' : undefined }}
                     >

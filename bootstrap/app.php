@@ -1,8 +1,11 @@
 <?php
 
-$app = new Illuminate\Foundation\Application(
-    $_ENV['APP_BASE_PATH'] ?? dirname(__DIR__)
-);
+$basePath = $_ENV['APP_BASE_PATH'] ?? null;
+if (! is_string($basePath) || $basePath === '' || ! is_dir($basePath)) {
+    $basePath = dirname(__DIR__);
+}
+
+$app = new Illuminate\Foundation\Application($basePath);
 
 $app->singleton(
     Illuminate\Contracts\Http\Kernel::class,

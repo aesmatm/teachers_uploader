@@ -24,17 +24,11 @@ const DashboardScreen: React.FC = () => {
     if (!teacher) return;
 
     try {
-      // Get files to count
-      const files = await filesApi.getTeacherFiles(teacher.id);
-      
-      // Get unique subjects and grades from files
-      const uniqueSubjects = new Set(files.map(f => f.subject_id));
-      const uniqueGrades = new Set(files.map(f => f.grade_id));
-
+      const statsData = await filesApi.getTeacherStats(teacher.id);
       setStats({
-        subjectsCount: uniqueSubjects.size || 0,
-        gradesCount: uniqueGrades.size || 0,
-        filesCount: files.length,
+        subjectsCount: statsData.subjects_count || 0,
+        gradesCount: statsData.grades_count || 0,
+        filesCount: statsData.files_count || 0,
       });
     } catch (err) {
       console.error('Error loading stats:', err);

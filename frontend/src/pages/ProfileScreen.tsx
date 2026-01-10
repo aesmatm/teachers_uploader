@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { useNavigate } from 'react-router-dom';
 import { useAuth } from '../context/AuthContext';
@@ -31,48 +31,47 @@ const ProfileScreen: React.FC = () => {
   const [error, setError] = useState('');
   const [success, setSuccess] = useState('');
 
-  useEffect(() => {
-    if (teacher) {
-      loadProfileData();
-    }
-  }, [teacher]);
+  const getApiErrorMessage = useCallback(
+    (err: unknown): string => {
+      if (typeof err === 'object' && err !== null) {
+        const response = (err as { response?: { data?: { message?: unknown } } }).response;
+        const message = response?.data?.message;
+        if (typeof message === 'string' && message.trim().length > 0) {
+          return message;
+        }
+      }
 
-  const loadProfileData = async () => {
+      return t('common.error');
+    },
+    [t]
+  );
+
+  const loadProfileData = useCallback(async () => {
     if (!teacher) return;
 
     try {
-      const files = await filesApi.getTeacherFiles(teacher.id);
-
-      // Get unique subjects and grades from files
-      const uniqueSubjects = new Set<string>();
-      const uniqueGrades = new Set<string>();
-
-      files.forEach(file => {
-        if (file.subject) {
-          uniqueSubjects.add(file.subject.name_en);
-        }
-        if (file.grade) {
-          uniqueGrades.add(file.grade.name_en);
-        }
-      });
-
-      // Get last activity (most recent file upload)
-      const lastActivity = files.length > 0 
-        ? files.sort((a, b) => new Date(b.created_at).getTime() - new Date(a.created_at).getTime())[0].created_at
-        : null;
+      const stats = await filesApi.getTeacherStats(teacher.id);
+      const subjects = (stats.subjects || []).map((s) => (isArabic ? s.name_ar : s.name_en));
+      const grades = (stats.grades || []).map((g) => (isArabic ? g.name_ar : g.name_en));
 
       setProfileData({
-        subjects: Array.from(uniqueSubjects),
-        grades: Array.from(uniqueGrades),
-        filesCount: files.length,
-        lastActivity,
+        subjects,
+        grades,
+        filesCount: stats.files_count || 0,
+        lastActivity: stats.last_activity_at ?? null,
       });
     } catch (err) {
       console.error('Error loading profile:', err);
     } finally {
       setLoading(false);
     }
-  };
+  }, [teacher, isArabic]);
+
+  useEffect(() => {
+    if (teacher) {
+      loadProfileData();
+    }
+  }, [teacher, loadProfileData]);
 
   const formatDate = (dateString: string | null): string => {
     if (!dateString) return 'N/A';
@@ -118,8 +117,8 @@ const ProfileScreen: React.FC = () => {
       updateTeacher(response.teacher);
       setSuccess(t('profile.avatarUpdated'));
       setTimeout(() => setSuccess(''), 3000);
-    } catch (err: any) {
-      setError(err.response?.data?.message || t('common.error'));
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err));
     } finally {
       setAvatarLoading(false);
       if (fileInputRef.current) {
@@ -161,8 +160,8 @@ const ProfileScreen: React.FC = () => {
         setPasswordModalOpen(false);
         setSuccess('');
       }, 2000);
-    } catch (err: any) {
-      setError(err.response?.data?.message || t('common.error'));
+    } catch (err: unknown) {
+      setError(getApiErrorMessage(err));
     } finally {
       setPasswordLoading(false);
     }
@@ -224,9 +223,9 @@ const ProfileScreen: React.FC = () => {
               >
                 <div className="w-32 h-32 md:w-40 md:h-40 rounded-full bg-white flex items-center justify-center shadow-xl border-4 border-white overflow-hidden">
                   {teacher?.avatar ? (
-                    <img 
-                      src={teacher.avatar} 
-                      alt="Avatar" 
+                    <img
+                      src={teacher.avatar}
+                      alt="Avatar"
                       className="w-full h-full object-cover"
                     />
                   ) : (
@@ -483,9 +482,8 @@ const ProfileScreen: React.FC = () => {
               initial={{ opacity: 0, y: -20 }}
               animate={{ opacity: 1, y: 0 }}
               exit={{ opacity: 0, y: -20 }}
-              className={`fixed top-20 right-4 z-50 p-4 rounded-lg shadow-lg ${
-                error ? 'bg-red-100 border border-red-400 text-red-700' : 'bg-green-100 border border-green-400 text-green-700'
-              }`}
+              className={`fixed top-20 right-4 z-50 p-4 rounded-lg shadow-lg ${error ? 'bg-red-100 border border-red-400 text-red-700' : 'bg-green-100 border border-green-400 text-green-700'
+                }`}
             >
               <div className="flex items-center gap-2">
                 {error ? (

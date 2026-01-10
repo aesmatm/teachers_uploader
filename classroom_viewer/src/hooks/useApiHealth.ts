@@ -1,72 +1,61 @@
-import { useState, useEffect, useRef } from 'react';
-import { getApi, initApi } from '../utils/api';
+import { useEffect, useState } from 'react';
+import api from '../utils/api';
 import logger from '../utils/logger';
-import { API_CONFIG } from '../utils/constants';
 
-// Use the singleton initApi promise from api.ts
-const initPromise = initApi().catch((error) => {
-  logger.error('Failed to initialize API:', error);
-});
+const HEALTH_CHECK_INTERVAL = 15000; // 15s
+const HEALTH_CHECK_TIMEOUT = 5000;   // 5s
 
 export function useApiHealth() {
   const [isOnline, setIsOnline] = useState(true);
   const [isChecking, setIsChecking] = useState(true);
-  const hasCompletedFirstCheck = useRef(false);
+  const [authError, setAuthError] = useState(false);
 
   useEffect(() => {
+    let isMounted = true;
+
     const checkHealth = async () => {
       try {
-        // Wait for API initialization
-        await initPromise;
-        
-        const api = getApi();
-        const response = await api.get('/subjects');
-        
-        logger.log('API health check response:', response.status, response.statusText);
-        
+        const response = await api.get('/classroom/info', {
+          timeout: HEALTH_CHECK_TIMEOUT,
+        });
+
+        if (!isMounted) return;
+
         if (response.status === 200) {
           setIsOnline(true);
-          if (!hasCompletedFirstCheck.current) {
-            setIsChecking(false);
-            hasCompletedFirstCheck.current = true;
-            logger.log('First health check completed successfully, rendering main UI');
-          }
+          setAuthError(false);
         } else {
-          logger.warn('API health check failed:', response.status, response.statusText);
+          logger.warn('[HealthCheck] Unexpected status:', response.status);
           setIsOnline(false);
-          if (!hasCompletedFirstCheck.current) {
-            setIsChecking(false);
-            hasCompletedFirstCheck.current = true;
-          }
         }
       } catch (error: any) {
-        logger.error('API health check error:', error);
+        if (!isMounted) return;
+        const status = error?.response?.status;
+        if (status === 401 || status === 403) {
+          setIsOnline(true);
+          setAuthError(true);
+          return;
+        }
+        logger.warn('[HealthCheck] API unreachable');
         setIsOnline(false);
-        if (!hasCompletedFirstCheck.current) {
+      } finally {
+        if (isMounted) {
           setIsChecking(false);
-          hasCompletedFirstCheck.current = true;
         }
       }
     };
 
-    const startHealthCheck = async () => {
-      await initPromise;
-      await checkHealth();
-    };
+    // Initial check immediately
+    checkHealth();
 
-    const timeout = setTimeout(startHealthCheck, API_CONFIG.HEALTH_CHECK_DELAY);
-    const interval = setInterval(() => {
-      if (hasCompletedFirstCheck.current) {
-        checkHealth();
-      }
-    }, API_CONFIG.HEALTH_CHECK_INTERVAL);
+    // Periodic checks
+    const interval = setInterval(checkHealth, HEALTH_CHECK_INTERVAL);
 
     return () => {
-      clearTimeout(timeout);
+      isMounted = false;
       clearInterval(interval);
     };
   }, []);
 
-  return { isOnline, isChecking };
+  return { isOnline, isChecking, authError };
 }
-

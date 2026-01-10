@@ -9,6 +9,7 @@ use App\Models\ViewerToken;
 use App\Models\ViewerAuditLog;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Illuminate\Support\Facades\Hash;
@@ -20,7 +21,17 @@ class ClassroomController extends Controller
      */
     public function index(Request $request): JsonResponse
     {
-        $query = Classroom::with(['grade', 'viewerTokens', 'viewerSettings']);
+        $query = Classroom::query()
+            ->select('id', 'code', 'name_en', 'name_ar', 'grade_id', 'is_active', 'teaching_mode_enabled', 'created_at', 'updated_at')
+            ->with(['grade:id,code,name_en,name_ar'])
+            ->withCount([
+                'viewerTokens as active_tokens_count' => function ($q) {
+                    $q->where('is_active', true);
+                },
+                'viewerSettings as settings_count' => function ($q) {
+                    $q->where('is_enabled', true);
+                },
+            ]);
 
         // Apply filters
         if ($request->has('grade_id')) {
@@ -31,9 +42,26 @@ class ClassroomController extends Controller
             $query->where('is_active', $request->boolean('is_active'));
         }
 
-        $classrooms = $query->orderBy('code')
-            ->get()
-            ->map(function ($classroom) {
+        $page = $request->get('page');
+        $perPage = $request->get('per_page');
+
+        $adminClassroomsVersionKey = 'admin_classrooms_version';
+        $version = (int) Cache::get($adminClassroomsVersionKey, 1);
+        if ($version < 1) {
+            $version = 1;
+            Cache::forever($adminClassroomsVersionKey, $version);
+        }
+
+        if ($page !== null || $perPage !== null) {
+            $perPageValue = (int) $request->get('per_page', 50);
+            $perPageValue = max(1, min($perPageValue, 200));
+
+            $cacheKey = 'admin_classrooms_v' . $version . '_' . md5(json_encode($request->query()));
+            $result = Cache::remember($cacheKey, 60, function () use ($query, $perPageValue) {
+                return $query->orderBy('code')->paginate($perPageValue);
+            });
+
+            $data = collect($result->items())->map(function ($classroom) {
                 return [
                     'id' => $classroom->id,
                     'code' => $classroom->code,
@@ -48,12 +76,48 @@ class ClassroomController extends Controller
                     ] : null,
                     'is_active' => $classroom->is_active,
                     'teaching_mode_enabled' => $classroom->teaching_mode_enabled ?? true,
-                    'active_tokens_count' => $classroom->viewerTokens()->where('is_active', true)->count(),
-                    'settings_count' => $classroom->viewerSettings()->where('is_enabled', true)->count(),
+                    'active_tokens_count' => (int) ($classroom->active_tokens_count ?? 0),
+                    'settings_count' => (int) ($classroom->settings_count ?? 0),
                     'created_at' => $classroom->created_at ? $classroom->created_at->toISOString() : null,
                     'updated_at' => $classroom->updated_at ? $classroom->updated_at->toISOString() : null,
                 ];
             });
+
+            return response()->json([
+                'data' => $data,
+                'meta' => [
+                    'total' => $result->total(),
+                    'current_page' => $result->currentPage(),
+                    'last_page' => $result->lastPage(),
+                    'per_page' => $result->perPage(),
+                ],
+            ]);
+        }
+
+        $cacheKey = 'admin_classrooms_full_v' . $version . '_' . md5(json_encode($request->query()));
+        $classrooms = Cache::remember($cacheKey, 60, function () use ($query) {
+            return $query->orderBy('code')->get();
+        })->map(function ($classroom) {
+            return [
+                'id' => $classroom->id,
+                'code' => $classroom->code,
+                'name_en' => $classroom->name_en,
+                'name_ar' => $classroom->name_ar,
+                'grade_id' => $classroom->grade_id,
+                'grade' => $classroom->grade ? [
+                    'id' => $classroom->grade->id,
+                    'code' => $classroom->grade->code,
+                    'name_en' => $classroom->grade->name_en,
+                    'name_ar' => $classroom->grade->name_ar,
+                ] : null,
+                'is_active' => $classroom->is_active,
+                'teaching_mode_enabled' => $classroom->teaching_mode_enabled ?? true,
+                'active_tokens_count' => (int) ($classroom->active_tokens_count ?? 0),
+                'settings_count' => (int) ($classroom->settings_count ?? 0),
+                'created_at' => $classroom->created_at ? $classroom->created_at->toISOString() : null,
+                'updated_at' => $classroom->updated_at ? $classroom->updated_at->toISOString() : null,
+            ];
+        });
 
         return response()->json([
             'data' => $classrooms,
@@ -143,6 +207,9 @@ class ClassroomController extends Controller
         ]);
 
         $classroom = Classroom::create($validated);
+        $adminClassroomsVersionKey = 'admin_classrooms_version';
+        $currentAdminClassroomsVersion = Cache::get($adminClassroomsVersionKey, 1);
+        Cache::forever($adminClassroomsVersionKey, ((int) $currentAdminClassroomsVersion) + 1);
 
         return response()->json([
             'data' => [
@@ -173,6 +240,9 @@ class ClassroomController extends Controller
         ]);
 
         $classroom->update($validated);
+        $adminClassroomsVersionKey = 'admin_classrooms_version';
+        $currentAdminClassroomsVersion = Cache::get($adminClassroomsVersionKey, 1);
+        Cache::forever($adminClassroomsVersionKey, ((int) $currentAdminClassroomsVersion) + 1);
 
         return response()->json([
             'data' => [
@@ -194,6 +264,9 @@ class ClassroomController extends Controller
     public function destroy(Classroom $classroom): JsonResponse
     {
         $classroom->delete();
+        $adminClassroomsVersionKey = 'admin_classrooms_version';
+        $currentAdminClassroomsVersion = Cache::get($adminClassroomsVersionKey, 1);
+        Cache::forever($adminClassroomsVersionKey, ((int) $currentAdminClassroomsVersion) + 1);
 
         return response()->json([
             'message' => 'Classroom deleted successfully',
@@ -210,7 +283,7 @@ class ClassroomController extends Controller
         ]);
 
         $expiresAt = isset($validated['expires_at']) ? new \DateTime($validated['expires_at']) : null;
-        
+
         // Generate token (returns model with plain_token property)
         $token = ViewerToken::generateToken(
             $classroom->code,
@@ -218,9 +291,12 @@ class ClassroomController extends Controller
             $classroom->id,
             $expiresAt
         );
-        
+
         // Get the plain token (stored temporarily in the model)
         $plainToken = $token->plain_token ?? null;
+        $adminClassroomsVersionKey = 'admin_classrooms_version';
+        $currentAdminClassroomsVersion = Cache::get($adminClassroomsVersionKey, 1);
+        Cache::forever($adminClassroomsVersionKey, ((int) $currentAdminClassroomsVersion) + 1);
 
         return response()->json([
             'data' => [
@@ -246,6 +322,9 @@ class ClassroomController extends Controller
         }
 
         $token->update(['is_active' => false]);
+        $adminClassroomsVersionKey = 'admin_classrooms_version';
+        $currentAdminClassroomsVersion = Cache::get($adminClassroomsVersionKey, 1);
+        Cache::forever($adminClassroomsVersionKey, ((int) $currentAdminClassroomsVersion) + 1);
 
         return response()->json([
             'message' => 'Token revoked successfully',
@@ -318,6 +397,9 @@ class ClassroomController extends Controller
                 ]);
             }
         });
+        $adminClassroomsVersionKey = 'admin_classrooms_version';
+        $currentAdminClassroomsVersion = Cache::get($adminClassroomsVersionKey, 1);
+        Cache::forever($adminClassroomsVersionKey, ((int) $currentAdminClassroomsVersion) + 1);
 
         return response()->json([
             'message' => 'Settings updated successfully',
@@ -329,8 +411,15 @@ class ClassroomController extends Controller
      */
     public function getAuditLogs(Request $request, Classroom $classroom): JsonResponse
     {
-        $query = ViewerAuditLog::where('classroom_id', $classroom->id)
-            ->with(['subject', 'teacher', 'grade', 'file']);
+        $query = ViewerAuditLog::query()
+            ->where('classroom_id', $classroom->id)
+            ->select('id', 'action', 'subject_id', 'teacher_id', 'grade_id', 'file_id', 'viewer_ip', 'created_at')
+            ->with([
+                'subject:id,code,name_en,name_ar',
+                'teacher:id,name_en,name_ar',
+                'grade:id,code,name_en,name_ar',
+                'file:id,file_name,file_type',
+            ]);
 
         // Apply filters
         if ($request->has('subject_id')) {
@@ -353,13 +442,19 @@ class ClassroomController extends Controller
             $query->whereDate('created_at', '<=', $request->date_to);
         }
 
-        $limit = $request->get('limit', 100);
-        $limit = min($limit, 500);
+        $page = $request->get('page');
+        $perPage = $request->get('per_page');
 
-        $logs = $query->orderBy('created_at', 'desc')
-            ->limit($limit)
-            ->get()
-            ->map(function ($log) {
+        if ($page !== null || $perPage !== null) {
+            $perPageValue = (int) $request->get('per_page', 50);
+            $perPageValue = max(1, min($perPageValue, 200));
+
+            $cacheKey = 'classroom_audit_logs_' . $classroom->id . '_' . md5(json_encode($request->query()));
+            $result = Cache::remember($cacheKey, 120, function () use ($query, $perPageValue) {
+                return $query->orderBy('created_at', 'desc')->paginate($perPageValue);
+            });
+
+            $data = collect($result->items())->map(function ($log) {
                 return [
                     'id' => $log->id,
                     'action' => $log->action,
@@ -390,6 +485,56 @@ class ClassroomController extends Controller
                 ];
             });
 
+            return response()->json([
+                'data' => $data,
+                'meta' => [
+                    'total' => $result->total(),
+                    'current_page' => $result->currentPage(),
+                    'last_page' => $result->lastPage(),
+                    'per_page' => $result->perPage(),
+                ],
+            ]);
+        }
+
+        $limit = $request->get('limit', 100);
+        $limit = min((int) $limit, 500);
+
+        $cacheKey = 'classroom_audit_logs_limit_' . $classroom->id . '_' . $limit . '_' . md5(json_encode($request->query()));
+        $logs = Cache::remember($cacheKey, 120, function () use ($query, $limit) {
+            return $query->orderBy('created_at', 'desc')
+                ->limit($limit)
+                ->get();
+        })->map(function ($log) {
+            return [
+                'id' => $log->id,
+                'action' => $log->action,
+                'subject' => $log->subject ? [
+                    'id' => $log->subject->id,
+                    'code' => $log->subject->code,
+                    'name_en' => $log->subject->name_en,
+                    'name_ar' => $log->subject->name_ar,
+                ] : null,
+                'teacher' => $log->teacher ? [
+                    'id' => $log->teacher->id,
+                    'name_en' => $log->teacher->name_en,
+                    'name_ar' => $log->teacher->name_ar,
+                ] : null,
+                'grade' => $log->grade ? [
+                    'id' => $log->grade->id,
+                    'code' => $log->grade->code,
+                    'name_en' => $log->grade->name_en,
+                    'name_ar' => $log->grade->name_ar,
+                ] : null,
+                'file' => $log->file ? [
+                    'id' => $log->file->id,
+                    'file_name' => $log->file->file_name,
+                    'file_type' => $log->file->file_type,
+                ] : null,
+                'viewer_ip' => $log->viewer_ip,
+                'created_at' => $log->created_at ? $log->created_at->toISOString() : null,
+            ];
+        });
+
         return response()->json([
             'data' => $logs,
             'meta' => [
@@ -398,4 +543,3 @@ class ClassroomController extends Controller
         ]);
     }
 }
-

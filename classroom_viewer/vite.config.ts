@@ -2,23 +2,20 @@ import { defineConfig } from 'vite';
 import react from '@vitejs/plugin-react';
 import path from 'path';
 
-export default defineConfig({
+export default defineConfig(({ command }) => ({
   plugins: [react()],
   resolve: {
     alias: {
       '@': path.resolve(__dirname, './src'),
     },
   },
-  server: {
-    port: 5173,
-  },
-  base: './',
+  base: command === 'serve' ? '/' : './',
   build: {
     outDir: 'dist',
     target: 'esnext',
     minify: 'esbuild',
     sourcemap: false,
-    emptyOutDir: false, // Don't delete win-unpacked folder
+    emptyOutDir: false,
     rollupOptions: {
       output: {
         manualChunks: {
@@ -35,5 +32,5 @@ export default defineConfig({
   optimizeDeps: {
     include: ['react', 'react-dom', 'react-pdf', 'fabric', 'i18next', 'react-i18next'],
   },
-});
+}));
 

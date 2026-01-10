@@ -12,7 +12,13 @@ class AdminFileController extends Controller
 {
     public function index(Request $request): JsonResponse
     {
-        $query = File::with(['teacher', 'grade', 'subject']);
+        $query = File::query()
+            ->select('id', 'file_name', 'file_type', 'file_size', 'teacher_id', 'grade_id', 'subject_id', 'created_at')
+            ->with([
+                'teacher:id,name_en,name_ar',
+                'grade:id,name_en,name_ar',
+                'subject:id,name_en,name_ar',
+            ]);
 
         // Apply filters
         if ($request->has('teacher_id')) {
@@ -31,41 +37,47 @@ class AdminFileController extends Controller
             $query->where('file_type', $request->file_type);
         }
 
-        // Limit results and use select to reduce data transfer
-        $limit = $request->get('limit', 100); // Default 100, max 500
-        $limit = min($limit, 500); // Cap at 500
-        
-        $files = $query->select('files.*')
-            ->orderBy('created_at', 'desc')
-            ->limit($limit)
-            ->get()
-            ->map(function ($file) {
-                return [
-                    'id' => $file->id,
-                    'file_name' => $file->file_name,
-                    'file_type' => $file->file_type,
-                    'file_size' => $file->file_size,
-                    'teacher' => $file->teacher ? [
-                        'id' => $file->teacher->id,
-                        'name_en' => $file->teacher->name_en,
-                        'name_ar' => $file->teacher->name_ar,
-                    ] : null,
-                    'grade' => $file->grade ? [
-                        'id' => $file->grade->id,
-                        'name_en' => $file->grade->name_en,
-                        'name_ar' => $file->grade->name_ar,
-                    ] : null,
-                    'subject' => $file->subject ? [
-                        'id' => $file->subject->id,
-                        'name_en' => $file->subject->name_en,
-                        'name_ar' => $file->subject->name_ar,
-                    ] : null,
-                    'created_at' => $file->created_at,
-                ];
+        $page = $request->get('page');
+        $perPage = $request->get('per_page');
+        $limit = $request->get('limit');
+
+        if ($page !== null || $perPage !== null) {
+            $pageValue = max(1, (int) $request->get('page', 1));
+            $perPageValue = (int) $request->get('per_page', 50);
+            $perPageValue = max(1, min($perPageValue, 200));
+
+            $adminFilesVersionKey = 'admin_files_version';
+            $version = (int) Cache::get($adminFilesVersionKey, 1);
+            if ($version < 1) {
+                $version = 1;
+                Cache::forever($adminFilesVersionKey, $version);
+            }
+
+            $cacheKey = 'admin_files_v' . $version . '_' . md5(json_encode($request->query()));
+            $result = Cache::remember($cacheKey, 60, function () use ($query, $perPageValue) {
+                return $query->orderBy('created_at', 'desc')->paginate($perPageValue);
             });
+
+            return response()->json([
+                'data' => $result->items(),
+                'meta' => [
+                    'total' => $result->total(),
+                    'current_page' => $result->currentPage(),
+                    'last_page' => $result->lastPage(),
+                    'per_page' => $result->perPage(),
+                ],
+            ]);
+        }
+
+        $limitValue = (int) ($limit ?? 100);
+        $limitValue = max(1, min($limitValue, 500));
+        $files = $query->orderBy('created_at', 'desc')->limit($limitValue)->get();
 
         return response()->json([
             'data' => $files,
+            'meta' => [
+                'limit' => $limitValue,
+            ],
         ]);
     }
 
@@ -80,6 +92,9 @@ class AdminFileController extends Controller
 
         // Clear cache when files change
         Cache::forget('admin_stats');
+        $adminFilesVersionKey = 'admin_files_version';
+        $currentAdminFilesVersion = Cache::get($adminFilesVersionKey, 1);
+        Cache::forever($adminFilesVersionKey, ((int) $currentAdminFilesVersion) + 1);
 
         return response()->json([
             'message' => 'File deleted successfully',

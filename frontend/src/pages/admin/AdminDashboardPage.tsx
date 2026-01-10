@@ -42,8 +42,10 @@ const AdminDashboardPage: React.FC = () => {
         adminStatsApi.getStats(),
         adminAuditApi.getAll({ limit: 10 }),
       ]);
-      setStats(statsResponse.data.stats);
-      setAuditLogs(auditResponse.data.data || []);
+      setStats(statsResponse.data?.stats || null);
+      
+      const logs = auditResponse.data?.data;
+      setAuditLogs(Array.isArray(logs) ? logs : []);
     } catch (error: unknown) {
       const err = error as { response?: { status?: number; data?: { message?: string } } };
       // Show error message instead of redirecting
@@ -57,12 +59,11 @@ const AdminDashboardPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  }, [t, isArabic]);
+  }, [t]);
 
   useEffect(() => {
     loadData();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [loadData]);
 
   if (loading) {
     return (

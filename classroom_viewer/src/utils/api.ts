@@ -1,107 +1,113 @@
 import axios, { AxiosInstance, AxiosResponse } from 'axios';
-import { getApiBaseUrl, getApiBaseUrlSync, getViewerTokenSync } from './config';
 import logger from './logger';
-import { API_CONFIG } from './constants';
+import { getViewerTokenSync, getDeviceId, loadConfig, updateConfig } from './config';
 import { getCacheKey, getCachedData } from './cache';
+import { STORAGE_KEYS } from './constants';
 
-let api: AxiosInstance;
-let initPromise: Promise<AxiosInstance> | null = null;
-let isInitialized = false;
-
-api = axios.create({
-  baseURL: getApiBaseUrlSync(),
-  timeout: API_CONFIG.TIMEOUT,
+const api: AxiosInstance = axios.create({
+  baseURL: '',
+  timeout: 30000,
   headers: {
-    'Accept': 'application/json',
+    Accept: 'application/json',
   },
 });
 
-export async function initApi(): Promise<AxiosInstance> {
-  // Return existing promise if already initializing
-  if (initPromise) {
-    return initPromise;
+export async function initApi(): Promise<void> {
+  const cfg = await loadConfig();
+  updateConfig(cfg);
+
+  api.defaults.baseURL = cfg.apiBaseUrl;
+  if (cfg.classroom_code) {
+    localStorage.setItem('classroom_code', cfg.classroom_code);
   }
 
-  // Return api if already initialized
-  if (isInitialized) {
-    return api;
-  }
-
-  // Create new initialization promise
-  initPromise = (async () => {
+  const readSecureToken = async (): Promise<string | null> => {
     try {
-      const baseURL = await getApiBaseUrl();
-      api.defaults.baseURL = baseURL;
-      
-      logger.log('Initializing API with baseURL:', baseURL);
-      
-      // Request token if needed (before any API calls)
-      const { requestTokenIfNeeded } = await import('./auth');
-      const token = await requestTokenIfNeeded();
-      
-      if (token) {
-        logger.log('API initialized with token (length:', token.length, ')');
-      } else {
-        logger.warn('API initialized without token - some requests may fail');
-      }
-      
-      isInitialized = true;
-      return api;
-    } catch (error) {
-      // Reset promise on error so it can be retried
-      initPromise = null;
-      throw error;
+      const res = await window.electronAPI?.secureStorage?.get(STORAGE_KEYS.VIEWER_TOKEN);
+      if (res?.success && res.value) return res.value;
+    } catch {
+      return null;
     }
-  })();
+    return null;
+  };
 
-  return initPromise;
-}
+  const persistToken = async (token: string): Promise<void> => {
+    localStorage.setItem(STORAGE_KEYS.VIEWER_TOKEN, token);
+    try {
+      await window.electronAPI?.secureStorage?.set(STORAGE_KEYS.VIEWER_TOKEN, token);
+    } catch {
+      return;
+    }
+  };
 
-export function getApi(): AxiosInstance {
-  return api;
-}
+  let token: string | null = (await readSecureToken()) || cfg.viewer_token || localStorage.getItem(STORAGE_KEYS.VIEWER_TOKEN);
 
-// Add viewer token and update baseURL dynamically
-api.interceptors.request.use((config) => {
-  const baseURL = getApiBaseUrlSync();
-  if (baseURL && config.baseURL !== baseURL) {
-    config.baseURL = baseURL;
-  }
-  const token = getViewerTokenSync();
-  if (token) {
-    // Use Authorization: Bearer (preferred) and X-Viewer-Token (fallback for backward compatibility)
-    config.headers['Authorization'] = `Bearer ${token}`;
-    config.headers['X-Viewer-Token'] = token;
-    logger.log('Request interceptor: Token added to headers for', config.url, 'Method:', config.method);
+  if (!token) {
+    const classroomCode = cfg.classroom_code || localStorage.getItem('classroom_code') || undefined;
+    if (classroomCode) {
+      try {
+        const deviceId = cfg.device_id || getDeviceId();
+        const response = await api.post('/tokens/issue', {
+          classroom_code: classroomCode,
+          device_id: deviceId,
+        });
+
+        const issuedToken =
+          response.data?.token ||
+          response.data?.viewer_token ||
+          response.data?.data?.token ||
+          response.data?.data?.viewer_token;
+
+        if (typeof issuedToken === 'string' && issuedToken) {
+          token = issuedToken;
+          updateConfig({ ...cfg, viewer_token: token });
+          await persistToken(token);
+        }
+      } catch (error) {
+        logger.warn('[Viewer API] Token issue failed');
+      }
+    }
   } else {
-    logger.warn('Request interceptor: No token available for', config.url, 'Method:', config.method);
+    await persistToken(token);
+    updateConfig({ ...cfg, viewer_token: token });
   }
-  return config;
-});
+}
 
-// Cache responses in localStorage
-// const cachePrefix = STORAGE_KEYS.CACHE_PREFIX;
-// const cacheExpiry = API_CONFIG.CACHE_EXPIRY;
-
-// Interceptor to add caching - check cache but don't block request
-// Cache will be used in response interceptor if request fails
+/**
+ * Request interceptor
+ * - Attach viewer token
+ */
 api.interceptors.request.use((config) => {
-  // Just pass through - cache is handled in response interceptor
+  const token = getViewerTokenSync();
+
+  if (token) {
+    config.headers.Authorization = `Bearer ${token}`;
+    config.headers['X-Viewer-Token'] = token;
+  } else {
+    logger.warn('[Viewer API] No token available for', config.url);
+  }
+
   return config;
 });
 
+/**
+ * Response interceptor
+ * - Fallback to cache on failure
+ */
 api.interceptors.response.use(
-  (response) => {
-    // Cache is now handled by useData hook to avoid double caching and format issues
-    return response;
-  },
+  (response) => response,
   (error) => {
-    // Try to return cached data on error
     if (error.config) {
-      const cacheKey = getCacheKey(error.config.url || '', error.config.params);
+      const cacheKey = getCacheKey(
+        error.config.url || '',
+        error.config.params
+      );
+
       const cached = getCachedData(cacheKey);
+
       if (cached) {
-        // Return a proper axios response object
+        logger.warn('[Viewer API] Using cached data for', error.config.url);
+
         const cachedResponse: AxiosResponse = {
           data: cached,
           status: 200,
@@ -110,36 +116,35 @@ api.interceptors.response.use(
           config: error.config,
           request: error.request,
         };
+
         return Promise.resolve(cachedResponse);
       }
     }
+
     return Promise.reject(error);
   }
 );
 
-// Teaching Mode API
+/* ===========================
+   VIEWER APIs
+=========================== */
+
 export const teachingModeApi = {
-  getClassroomInfo: () => getApi().get('/classroom/info'),
-  logEvent: (event: string, fileId?: number) => 
-    getApi().post('/teaching-mode/event', { event, file_id: fileId }),
+  getClassroomInfo: () => api.get('/classroom/info'),
+
+  logEvent: (event: string, fileId?: number) =>
+    api.post('/teaching-mode/event', {
+      event,
+      file_id: fileId,
+    }),
 };
 
-// Viewer Token API
 export const viewerTokenApi = {
-  issue: (classroomCode?: string, deviceId?: string) => {
-    const api = getApi();
-    const url = '/tokens/issue';
-    const fullUrl = `${api.defaults.baseURL}${url}`;
-    logger.log('Token API - Request details:', {
-      baseURL: api.defaults.baseURL,
-      url,
-      fullURL: fullUrl,
-      method: 'POST',
-      data: { classroom_code: classroomCode, device_id: deviceId },
-    });
-    return api.post(url, { classroom_code: classroomCode, device_id: deviceId });
-  },
+  issue: (classroomCode?: string, deviceId?: string) =>
+    api.post('/tokens/issue', {
+      classroom_code: classroomCode,
+      device_id: deviceId,
+    }),
 };
 
 export default api;
-

@@ -21,11 +21,11 @@ class SubjectSeeder extends Seeder
             ['code' => 'social', 'name_en' => 'Social Studies', 'name_ar' => 'الدراسات الاجتماعية'],
             ['code' => 'art', 'name_en' => 'Art', 'name_ar' => 'التربية الفنية'],
             ['code' => 'pe', 'name_en' => 'Physical Education', 'name_ar' => 'التربية البدنية'],
+            ['code' => 'itc', 'name_en' => 'Information Technology', 'name_ar' => 'تقنية المعلومات'],
         ];
 
         foreach ($subjects as $subject) {
-            Subject::create($subject);
+            Subject::firstOrCreate(['code' => $subject['code']], $subject);
         }
     }
 }
-

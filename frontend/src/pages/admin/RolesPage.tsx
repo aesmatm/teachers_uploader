@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { adminRolesApi, adminPermissionsApi } from '../../services/adminApi';
 
@@ -31,12 +31,7 @@ const RolesPage: React.FC = () => {
   const [modalLoading, setModalLoading] = useState(false);
   const [saving, setSaving] = useState(false);
 
-  useEffect(() => {
-    loadRoles();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
-
-  const loadRoles = async () => {
+  const loadRoles = useCallback(async () => {
     try {
       setLoading(true);
       const response = await adminRolesApi.getAll();
@@ -51,7 +46,11 @@ const RolesPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
+
+  useEffect(() => {
+    loadRoles();
+  }, [loadRoles]);
 
   const openManagePermissions = async (role: Role) => {
     setSelectedRole(role);
@@ -65,8 +64,8 @@ const RolesPage: React.FC = () => {
         adminRolesApi.getPermissions(role.id),
       ]);
 
-      const allPermissions = allPermissionsRes.data?.data || [];
-      const rolePerms = rolePermissionsRes.data?.data || [];
+      const allPermissions = Array.isArray(allPermissionsRes.data?.data) ? allPermissionsRes.data.data : [];
+      const rolePerms = Array.isArray(rolePermissionsRes.data?.data) ? rolePermissionsRes.data.data : [];
       
       setPermissions(allPermissions);
       setRolePermissions(rolePerms.map((p: Permission) => p.id));

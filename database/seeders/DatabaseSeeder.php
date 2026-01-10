@@ -15,14 +15,21 @@ class DatabaseSeeder extends Seeder
             GradeSeeder::class,
             SubjectSeeder::class,
             AdminSeeder::class,
-            TeacherSeeder::class,
-            TeacherSubjectGradeSeeder::class,
-            // Admin System Seeders
             RolesSeeder::class,
             PermissionsSeeder::class,
             RolePermissionsSeeder::class,
             AdminUserSeeder::class,
         ]);
+
+        $optionalSeeders = [
+            'Database\\Seeders\\TeacherSeeder',
+            'Database\\Seeders\\TeacherSubjectGradeSeeder',
+        ];
+
+        foreach ($optionalSeeders as $seederClass) {
+            if (class_exists($seederClass)) {
+                $this->call($seederClass);
+            }
+        }
     }
 }
-

@@ -6,6 +6,7 @@ use App\Http\Controllers\Controller;
 use App\Models\Permission;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Cache;
 
 class PermissionController extends Controller
 {
@@ -41,6 +42,7 @@ class PermissionController extends Controller
         ]);
 
         $permission = Permission::create($validated);
+        Cache::forget('admin_stats');
 
         return response()->json([
             'message' => 'Permission created successfully',
@@ -62,6 +64,7 @@ class PermissionController extends Controller
         ]);
 
         $permission->update($validated);
+        Cache::forget('admin_stats');
 
         return response()->json([
             'message' => 'Permission updated successfully',
@@ -78,6 +81,7 @@ class PermissionController extends Controller
         }
 
         $permission->delete();
+        Cache::forget('admin_stats');
 
         return response()->json([
             'message' => 'Permission deleted successfully',

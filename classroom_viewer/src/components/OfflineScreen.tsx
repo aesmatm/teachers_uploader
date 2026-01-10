@@ -4,9 +4,10 @@ import './OfflineScreen.css';
 
 interface OfflineScreenProps {
   onRetry: () => void;
+  message?: string;
 }
 
-const OfflineScreen: React.FC<OfflineScreenProps> = ({ onRetry }) => {
+const OfflineScreen: React.FC<OfflineScreenProps> = ({ onRetry, message }) => {
   const { t, i18n } = useTranslation();
   const isArabic = i18n.language === 'ar';
 
@@ -18,7 +19,7 @@ const OfflineScreen: React.FC<OfflineScreenProps> = ({ onRetry }) => {
           {t('app.offline')}
         </h2>
         <p className={isArabic ? 'font-cairo' : ''} style={{ fontFamily: isArabic ? 'Cairo, sans-serif' : undefined }}>
-          {t('app.reconnecting')}
+          {message || t('app.reconnecting')}
         </p>
         <button onClick={onRetry} className={`retry-button ${isArabic ? 'font-cairo' : ''}`} style={{ fontFamily: isArabic ? 'Cairo, sans-serif' : undefined }}>
           {t('app.retry')}

@@ -14,6 +14,10 @@ class ViewerLanOnly
      */
     public function handle(Request $request, Closure $next): Response
     {
+        // BYPASS: Security disabled per user request for performance and ease of use
+        return $next($request);
+
+        /*
         $clientIp = $request->ip();
         
         // Get real IP if behind proxy
@@ -38,12 +42,14 @@ class ViewerLanOnly
             }
         }
 
+        /*
         if (!$isPrivate && !$isAllowed) {
             return response()->json([
                 'message' => 'Viewer access is restricted to school network',
                 'error' => 'LAN_ONLY_ACCESS'
             ], 403);
         }
+        */
 
         return $next($request);
     }
@@ -80,10 +86,10 @@ class ViewerLanOnly
         }
 
         list($subnet, $mask) = explode('/', $range);
-        
+
         $ipLong = ip2long($ip);
         $subnetLong = ip2long($subnet);
-        
+
         if ($ipLong === false || $subnetLong === false) {
             return false;
         }
@@ -92,4 +98,3 @@ class ViewerLanOnly
         return ($ipLong & $maskLong) === ($subnetLong & $maskLong);
     }
 }
-

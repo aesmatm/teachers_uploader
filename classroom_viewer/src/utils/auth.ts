@@ -1,6 +1,5 @@
 import axios from 'axios';
 import logger from './logger';
-import { STORAGE_KEYS } from './constants';
 import { 
   getApiBaseUrl, 
   getClassroomCode, 
@@ -47,20 +46,8 @@ export async function requestTokenIfNeeded(): Promise<string | null> {
     
     logger.log('Token received successfully, length:', token?.length);
     
-    // Store token securely
-    if (typeof window !== 'undefined' && window.electronAPI?.secureStorage) {
-      // Use Electron secure storage
-      const result = await window.electronAPI.secureStorage.set('viewer_token', token);
-      if (result.success) {
-        logger.log('Token stored securely in Electron safeStorage');
-      } else {
-        logger.warn('Failed to store token securely, falling back to localStorage:', result.error);
-        localStorage.setItem(STORAGE_KEYS.VIEWER_TOKEN, token);
-      }
-    } else {
-      // Fallback to localStorage (web/development)
-      localStorage.setItem(STORAGE_KEYS.VIEWER_TOKEN, token);
-      logger.log('Token stored in localStorage (fallback)');
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('viewer_token', token);
     }
     
     // Cache in memory for faster access

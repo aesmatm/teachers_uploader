@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { adminMappingsApi, adminFilesApi, adminTeachersApi } from '../../services/adminApi';
 import { Eye, Edit } from 'lucide-react';
@@ -53,6 +53,10 @@ const TeachersPage: React.FC = () => {
   const isArabic = i18n.language === 'ar';
   const [teachers, setTeachers] = useState<Teacher[]>([]);
   const [loading, setLoading] = useState(true);
+  const [page, setPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const perPage = 50;
   const [modalOpen, setModalOpen] = useState(false);
   const [selectedTeacher, setSelectedTeacher] = useState<Teacher | null>(null);
   const [assignments, setAssignments] = useState<TeacherAssignment[]>([]);
@@ -79,20 +83,24 @@ const TeachersPage: React.FC = () => {
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
 
-  useEffect(() => {
-    loadTeachers();
-  }, []);
-
-  const loadTeachers = async () => {
+  const loadTeachers = useCallback(async () => {
     try {
-      const response = await adminTeachersApi.getAll();
-      setTeachers(response.data.data || []);
+      setLoading(true);
+      const response = await adminTeachersApi.getAll({ page, per_page: perPage });
+      const teachersData = response.data?.data;
+      setTeachers(Array.isArray(teachersData) ? teachersData : []);
+      setLastPage(response.data?.meta?.last_page || 1);
+      setTotal(response.data?.meta?.total || 0);
     } catch (error) {
       // Handle error
     } finally {
       setLoading(false);
     }
-  };
+  }, [page]);
+
+  useEffect(() => {
+    loadTeachers();
+  }, [loadTeachers]);
 
   const handleEditClick = (teacher: Teacher) => {
     setEditFormData({
@@ -148,14 +156,12 @@ const TeachersPage: React.FC = () => {
     try {
       // Load assignments and files for this teacher
       const [assignmentsRes, filesRes] = await Promise.all([
-        adminMappingsApi.getAll(),
-        adminFilesApi.getAll({ teacher_id: teacher.id }),
+        adminMappingsApi.getAll({ teacher_id: teacher.id }),
+        adminFilesApi.getAll({ teacher_id: teacher.id, page: 1, per_page: 50 }),
       ]);
 
       // Filter assignments for this teacher
-      const teacherAssignments = (assignmentsRes.data?.data || []).filter(
-        (assignment: TeacherAssignment) => assignment.teacher.id === teacher.id
-      );
+      const teacherAssignments = assignmentsRes.data?.data || [];
 
       setAssignments(teacherAssignments);
       setFiles(filesRes.data?.data || []);
@@ -301,6 +307,32 @@ const TeachersPage: React.FC = () => {
             </tbody>
           </table>
         </div>
+        {lastPage > 1 && (
+          <div className="flex items-center justify-between px-6 py-4 border-t border-gray-100">
+            <div className={`text-sm text-gray-600 ${isArabic ? 'font-cairo' : ''}`}>
+              {isArabic ? `الإجمالي: ${total}` : `Total: ${total}`}
+            </div>
+            <div className="flex items-center gap-2">
+              <button
+                onClick={() => setPage((p) => Math.max(1, p - 1))}
+                disabled={page <= 1}
+                className={`px-3 py-1.5 rounded-lg border text-sm transition-colors ${page <= 1 ? 'text-gray-400 border-gray-200 cursor-not-allowed' : 'text-gray-700 border-gray-300 hover:bg-gray-50'}`}
+              >
+                {isArabic ? 'السابق' : 'Prev'}
+              </button>
+              <div className={`text-sm text-gray-700 ${isArabic ? 'font-cairo' : ''}`}>
+                {page} / {lastPage}
+              </div>
+              <button
+                onClick={() => setPage((p) => Math.min(lastPage, p + 1))}
+                disabled={page >= lastPage}
+                className={`px-3 py-1.5 rounded-lg border text-sm transition-colors ${page >= lastPage ? 'text-gray-400 border-gray-200 cursor-not-allowed' : 'text-gray-700 border-gray-300 hover:bg-gray-50'}`}
+              >
+                {isArabic ? 'التالي' : 'Next'}
+              </button>
+            </div>
+          </div>
+        )}
         {teachers.length === 0 && (
           <div className="text-center py-12 text-gray-500">
             <div className="flex flex-col items-center gap-2">
@@ -731,4 +763,3 @@ const TeachersPage: React.FC = () => {
 };
 
 export default TeachersPage;
-

@@ -1,4 +1,4 @@
-import React, { createContext, useContext, useState, useEffect, ReactNode } from 'react';
+import React, { createContext, useContext, useState, useEffect, ReactNode, useCallback } from 'react';
 import { adminAuthApi } from '../services/adminApi';
 
 interface AdminUser {
@@ -27,12 +27,30 @@ interface AdminAuthContextType {
   refreshAdmin: () => Promise<void>;
 }
 
-export const AdminAuthContext = createContext<AdminAuthContextType | undefined>(undefined);
+const AdminAuthContext = createContext<AdminAuthContextType | undefined>(undefined);
 
 export const AdminAuthProvider: React.FC<{ children: ReactNode }> = ({ children }) => {
   const [admin, setAdmin] = useState<AdminUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [initialized, setInitialized] = useState(false);
+
+  const refreshAdmin = useCallback(async () => {
+    try {
+      setLoading(true);
+      const response = await adminAuthApi.me();
+      setAdmin(response.data.admin);
+      setLoading(false);
+      setInitialized(true);
+    } catch (error) {
+      const err = error as { response?: { status?: number } };
+      if (err.response?.status === 401) {
+        localStorage.removeItem('admin_token');
+        setAdmin(null);
+      }
+      setLoading(false);
+      setInitialized(true);
+    }
+  }, []);
 
   useEffect(() => {
     // Only run once on mount
@@ -45,32 +63,7 @@ export const AdminAuthProvider: React.FC<{ children: ReactNode }> = ({ children 
       setLoading(false);
       setInitialized(true);
     }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [initialized]);
-
-  const refreshAdmin = async () => {
-    try {
-      setLoading(true);
-      const response = await adminAuthApi.me();
-      setAdmin(response.data.admin);
-      setLoading(false);
-      setInitialized(true);
-    } catch (error) {
-      // Only clear token and admin on 401 (unauthorized)
-      // For other errors (network, 500, etc.), keep the token and let the user retry
-      const err = error as { response?: { status?: number } };
-      if (err.response?.status === 401) {
-        // 401 means token is invalid/expired - clear everything
-        localStorage.removeItem('admin_token');
-        setAdmin(null);
-      } else {
-        // For other errors, don't clear admin data - might be temporary network issue
-        // Keep admin data if it exists, just mark as initialized
-      }
-      setLoading(false);
-      setInitialized(true);
-    }
-  };
+  }, [initialized, refreshAdmin]);
 
   const login = async (email: string, password: string) => {
     const response = await adminAuthApi.login(email, password);

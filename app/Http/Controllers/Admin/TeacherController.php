@@ -13,24 +13,43 @@ use Illuminate\Validation\Rule;
 
 class TeacherController extends Controller
 {
-    public function index(): JsonResponse
+    public function index(Request $request): JsonResponse
     {
-        // Use subqueries to avoid N+1 queries
-        $teachers = Teacher::select('teachers.*')
+        $query = Teacher::query()
+            ->select('teachers.id', 'teachers.name_en', 'teachers.name_ar', 'teachers.username', 'teachers.email')
             ->withCount('files')
             ->selectRaw('(
-                SELECT COUNT(DISTINCT subject_id) 
-                FROM teacher_subject_grade 
+                SELECT COUNT(DISTINCT subject_id)
+                FROM teacher_subject_grade
                 WHERE teacher_id = teachers.id
             ) as subjects_count')
             ->selectRaw('(
-                SELECT COUNT(DISTINCT grade_id) 
-                FROM teacher_subject_grade 
+                SELECT COUNT(DISTINCT grade_id)
+                FROM teacher_subject_grade
                 WHERE teacher_id = teachers.id
             ) as grades_count')
-            ->orderBy('name_en')
-            ->get()
-            ->map(function ($teacher) {
+            ->orderBy('name_en');
+
+        $page = $request->get('page');
+        $perPage = $request->get('per_page');
+
+        if ($page !== null || $perPage !== null) {
+            $perPageValue = (int) $request->get('per_page', 50);
+            $perPageValue = max(1, min($perPageValue, 200));
+
+            $adminTeachersVersionKey = 'admin_teachers_version';
+            $version = (int) Cache::get($adminTeachersVersionKey, 1);
+            if ($version < 1) {
+                $version = 1;
+                Cache::forever($adminTeachersVersionKey, $version);
+            }
+
+            $cacheKey = 'admin_teachers_v' . $version . '_' . md5(json_encode($request->query()));
+            $result = Cache::remember($cacheKey, 60, function () use ($query, $perPageValue) {
+                return $query->paginate($perPageValue);
+            });
+
+            $data = collect($result->items())->map(function ($teacher) {
                 return [
                     'id' => $teacher->id,
                     'name_en' => $teacher->name_en,
@@ -43,8 +62,34 @@ class TeacherController extends Controller
                 ];
             });
 
+            return response()->json([
+                'data' => $data,
+                'meta' => [
+                    'total' => $result->total(),
+                    'current_page' => $result->currentPage(),
+                    'last_page' => $result->lastPage(),
+                    'per_page' => $result->perPage(),
+                ],
+            ]);
+        }
+
+        $teachers = Cache::remember('admin_teachers_list', 60, function () use ($query) {
+            return $query->get();
+        });
+
         return response()->json([
-            'data' => $teachers,
+            'data' => $teachers->map(function ($teacher) {
+                return [
+                    'id' => $teacher->id,
+                    'name_en' => $teacher->name_en,
+                    'name_ar' => $teacher->name_ar,
+                    'username' => $teacher->username,
+                    'email' => $teacher->email,
+                    'subjects_count' => (int) $teacher->subjects_count,
+                    'grades_count' => (int) $teacher->grades_count,
+                    'files_count' => $teacher->files_count,
+                ];
+            }),
         ]);
     }
 
@@ -69,6 +114,10 @@ class TeacherController extends Controller
         // Clear cache when teachers change
         Cache::forget('lookup_teachers');
         Cache::forget('admin_stats');
+        Cache::forget('admin_teachers_list');
+        $adminTeachersVersionKey = 'admin_teachers_version';
+        $currentAdminTeachersVersion = Cache::get($adminTeachersVersionKey, 1);
+        Cache::forever($adminTeachersVersionKey, ((int) $currentAdminTeachersVersion) + 1);
 
         return response()->json([
             'message' => 'Teacher created successfully',
@@ -129,6 +178,11 @@ class TeacherController extends Controller
         }
 
         $teacher->update($validated);
+        Cache::forget('lookup_teachers');
+        Cache::forget('admin_teachers_list');
+        $adminTeachersVersionKey = 'admin_teachers_version';
+        $currentAdminTeachersVersion = Cache::get($adminTeachersVersionKey, 1);
+        Cache::forever($adminTeachersVersionKey, ((int) $currentAdminTeachersVersion) + 1);
 
         return response()->json([
             'message' => 'Teacher updated successfully',
@@ -143,6 +197,10 @@ class TeacherController extends Controller
         // Clear cache when teachers change
         Cache::forget('lookup_teachers');
         Cache::forget('admin_stats');
+        Cache::forget('admin_teachers_list');
+        $adminTeachersVersionKey = 'admin_teachers_version';
+        $currentAdminTeachersVersion = Cache::get($adminTeachersVersionKey, 1);
+        Cache::forever($adminTeachersVersionKey, ((int) $currentAdminTeachersVersion) + 1);
 
         return response()->json([
             'message' => 'Teacher deleted successfully',

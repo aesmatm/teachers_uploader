@@ -8,6 +8,7 @@ use App\Models\Permission;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Illuminate\Support\Facades\Cache;
 
 class RoleController extends Controller
 {
@@ -44,6 +45,7 @@ class RoleController extends Controller
         ]);
 
         $role = Role::create($validated);
+        Cache::forget('admin_stats');
 
         return response()->json([
             'message' => 'Role created successfully',
@@ -64,6 +66,7 @@ class RoleController extends Controller
         ]);
 
         $role->update($validated);
+        Cache::forget('admin_stats');
 
         return response()->json([
             'message' => 'Role updated successfully',
@@ -80,6 +83,7 @@ class RoleController extends Controller
         }
 
         $role->delete();
+        Cache::forget('admin_stats');
 
         return response()->json([
             'message' => 'Role deleted successfully',

@@ -1,4 +1,4 @@
-import { HashRouter, Routes, Route, Navigate } from 'react-router-dom';
+import { BrowserRouter, Routes, Route, Navigate } from 'react-router-dom';
 import { AuthProvider } from './context/AuthContext';
 import { AdminAuthProvider } from './context/AdminAuthContext';
 import ProtectedRoute from './components/ProtectedRoute';
@@ -25,18 +25,14 @@ function App() {
   return (
     <AuthProvider>
       <AdminAuthProvider>
-        <HashRouter
-          future={{
-            v7_startTransition: true,
-            v7_relativeSplatPath: true,
-          }}
-        >
+        <BrowserRouter basename="/dashboard">
           <Routes>
-            {/* Unified Login */}
+            {/* Auth */}
             <Route path="/login" element={<UnifiedLoginPage />} />
             <Route path="/admin/login" element={<UnifiedLoginPage />} />
 
-            {/* Teacher Routes */}
+            {/* Teacher */}
+            <Route path="/" element={<Navigate to="/login" replace />} />
             <Route
               path="/dashboard"
               element={
@@ -45,41 +41,12 @@ function App() {
                 </ProtectedRoute>
               }
             />
-            <Route
-              path="/profile"
-              element={
-                <ProtectedRoute>
-                  <ProfileScreen />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/upload"
-              element={
-                <ProtectedRoute>
-                  <UploadScreen />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/my-files"
-              element={
-                <ProtectedRoute>
-                  <MyFilesScreen />
-                </ProtectedRoute>
-              }
-            />
-            <Route
-              path="/files"
-              element={
-                <ProtectedRoute>
-                  <MyFilesScreen />
-                </ProtectedRoute>
-              }
-            />
-            <Route path="/" element={<Navigate to="/login" replace />} />
+            <Route path="/profile" element={<ProtectedRoute><ProfileScreen /></ProtectedRoute>} />
+            <Route path="/upload" element={<ProtectedRoute><UploadScreen /></ProtectedRoute>} />
+            <Route path="/my-files" element={<ProtectedRoute><MyFilesScreen /></ProtectedRoute>} />
+            <Route path="/files" element={<ProtectedRoute><MyFilesScreen /></ProtectedRoute>} />
 
-            {/* Admin Routes */}
+            {/* Admin */}
             <Route
               path="/admin/*"
               element={
@@ -95,14 +62,14 @@ function App() {
                       <Route path="files" element={<FilesPage />} />
                       <Route path="audit-logs" element={<AuditLogsPage />} />
                       <Route path="classrooms" element={<ClassroomsPage />} />
-                      <Route path="*" element={<Navigate to="/admin/dashboard" replace />} />
+                      <Route path="*" element={<Navigate to="dashboard" replace />} />
                     </Routes>
                   </AdminLayout>
                 </ProtectedAdminRoute>
               }
             />
           </Routes>
-        </HashRouter>
+        </BrowserRouter>
       </AdminAuthProvider>
     </AuthProvider>
   );

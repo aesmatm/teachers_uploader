@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import { useTranslation } from 'react-i18next';
 import { adminFilesApi, adminLookupsApi } from '../../services/adminApi';
 
@@ -15,10 +15,15 @@ interface File {
   created_at?: string;
 }
 
+interface LookupItem {
+  id: number;
+  name_en?: string;
+  name_ar?: string;
+}
+
 const FilesPage: React.FC = () => {
   const { t, i18n } = useTranslation();
   const isArabic = i18n.language === 'ar';
-  const [files, setFiles] = useState<File[]>([]);
   const [filteredFiles, setFilteredFiles] = useState<File[]>([]);
   const [loading, setLoading] = useState(true);
   const [viewMode, setViewMode] = useState<ViewMode>('grid-large');
@@ -26,29 +31,23 @@ const FilesPage: React.FC = () => {
   const [filterGrade, setFilterGrade] = useState('');
   const [filterSubject, setFilterSubject] = useState('');
   const [filterFileType, setFilterFileType] = useState('');
-  const [teachers, setTeachers] = useState<any[]>([]);
-  const [grades, setGrades] = useState<any[]>([]);
-  const [subjects, setSubjects] = useState<any[]>([]);
+  const [teachers, setTeachers] = useState<LookupItem[]>([]);
+  const [grades, setGrades] = useState<LookupItem[]>([]);
+  const [subjects, setSubjects] = useState<LookupItem[]>([]);
   const [deleteConfirm, setDeleteConfirm] = useState<number | null>(null);
+  const [page, setPage] = useState(1);
+  const [lastPage, setLastPage] = useState(1);
+  const [total, setTotal] = useState(0);
+  const perPage = 50;
 
-  useEffect(() => {
-    loadData();
-  }, []);
-
-  useEffect(() => {
-    applyFilters();
-  }, [files, filterTeacher, filterGrade, filterSubject, filterFileType]);
-
-  const loadData = async () => {
+  const loadLookups = useCallback(async () => {
     try {
       setLoading(true);
-      const [filesRes, teachersRes, gradesRes, subjectsRes] = await Promise.all([
-        adminFilesApi.getAll(),
+      const [teachersRes, gradesRes, subjectsRes] = await Promise.all([
         adminLookupsApi.getTeachers(),
         adminLookupsApi.getGrades(),
         adminLookupsApi.getSubjects(),
       ]);
-      setFiles(filesRes.data.data || []);
       setTeachers(teachersRes.data.data || []);
       setGrades(gradesRes.data.data || []);
       setSubjects(subjectsRes.data.data || []);
@@ -57,31 +56,47 @@ const FilesPage: React.FC = () => {
     } finally {
       setLoading(false);
     }
-  };
+  }, []);
 
-  const applyFilters = () => {
-    let filtered = [...files];
+  const loadFiles = useCallback(async () => {
+    try {
+      setLoading(true);
 
-    if (filterTeacher) {
-      filtered = filtered.filter(f => f.teacher?.id === parseInt(filterTeacher));
-    }
-    if (filterGrade) {
-      filtered = filtered.filter(f => f.grade?.id === parseInt(filterGrade));
-    }
-    if (filterSubject) {
-      filtered = filtered.filter(f => f.subject?.id === parseInt(filterSubject));
-    }
-    if (filterFileType) {
-      filtered = filtered.filter(f => f.file_type === filterFileType);
-    }
+      const filesRes = await adminFilesApi.getAll({
+        page,
+        per_page: perPage,
+        teacher_id: filterTeacher || undefined,
+        grade_id: filterGrade || undefined,
+        subject_id: filterSubject || undefined,
+        file_type: filterFileType || undefined,
+      });
 
-    setFilteredFiles(filtered);
-  };
+      setFilteredFiles(Array.isArray(filesRes.data?.data) ? filesRes.data.data : []);
+      setLastPage(filesRes.data?.meta?.last_page || 1);
+      setTotal(filesRes.data?.meta?.total || 0);
+    } catch (error) {
+      // Handle error
+    } finally {
+      setLoading(false);
+    }
+  }, [filterTeacher, filterGrade, filterSubject, filterFileType, page]);
+
+  useEffect(() => {
+    loadLookups();
+  }, [loadLookups]);
+
+  useEffect(() => {
+    loadFiles();
+  }, [loadFiles]);
+
+  useEffect(() => {
+    setPage(1);
+  }, [filterTeacher, filterGrade, filterSubject, filterFileType]);
 
   const handleDelete = async (fileId: number) => {
     try {
       await adminFilesApi.delete(fileId);
-      setFiles(files.filter(f => f.id !== fileId));
+      setFilteredFiles((prev) => prev.filter((f) => f.id !== fileId));
       setDeleteConfirm(null);
     } catch (error) {
       // Handle error
@@ -116,6 +131,7 @@ const FilesPage: React.FC = () => {
     setFilterGrade('');
     setFilterSubject('');
     setFilterFileType('');
+    setPage(1);
   };
 
   const hasActiveFilters = filterTeacher || filterGrade || filterSubject || filterFileType;
@@ -291,40 +307,37 @@ const FilesPage: React.FC = () => {
       {/* Header */}
       <div className="flex justify-between items-center">
         <h2 className={`text-3xl font-bold text-school-dark-green ${isArabic ? 'font-cairo' : ''}`}>
-          {t('admin.files.title')} ({filteredFiles.length})
+          {t('admin.files.title')} ({total})
         </h2>
-        
+
         {/* View Mode Toggle */}
         <div className="flex items-center gap-2 bg-white rounded-lg p-1 shadow-md">
           <button
             onClick={() => setViewMode('grid-large')}
-            className={`px-3 py-2 rounded transition-colors ${
-              viewMode === 'grid-large'
-                ? 'bg-school-green text-white'
-                : 'text-gray-600 hover:bg-gray-100'
-            }`}
+            className={`px-3 py-2 rounded transition-colors ${viewMode === 'grid-large'
+              ? 'bg-school-green text-white'
+              : 'text-gray-600 hover:bg-gray-100'
+              }`}
             title={t('myFiles.largeGrid') || 'Large Grid'}
           >
             <span className="text-lg">⊞</span>
           </button>
           <button
             onClick={() => setViewMode('grid-small')}
-            className={`px-3 py-2 rounded transition-colors ${
-              viewMode === 'grid-small'
-                ? 'bg-school-green text-white'
-                : 'text-gray-600 hover:bg-gray-100'
-            }`}
+            className={`px-3 py-2 rounded transition-colors ${viewMode === 'grid-small'
+              ? 'bg-school-green text-white'
+              : 'text-gray-600 hover:bg-gray-100'
+              }`}
             title={t('myFiles.smallGrid') || 'Small Grid'}
           >
             <span className="text-lg">⊡</span>
           </button>
           <button
             onClick={() => setViewMode('list')}
-            className={`px-3 py-2 rounded transition-colors ${
-              viewMode === 'list'
-                ? 'bg-school-green text-white'
-                : 'text-gray-600 hover:bg-gray-100'
-            }`}
+            className={`px-3 py-2 rounded transition-colors ${viewMode === 'list'
+              ? 'bg-school-green text-white'
+              : 'text-gray-600 hover:bg-gray-100'
+              }`}
             title={t('myFiles.listView') || 'List View'}
           >
             <span className="text-lg">☰</span>
@@ -437,6 +450,32 @@ const FilesPage: React.FC = () => {
           {viewMode === 'grid-large' && renderGridView('large')}
           {viewMode === 'grid-small' && renderGridView('small')}
         </>
+      )}
+      {lastPage > 1 && (
+        <div className="flex items-center justify-between px-6 py-4 bg-white rounded-xl shadow-md">
+          <div className={`text-sm text-gray-600 ${isArabic ? 'font-cairo' : ''}`}>
+            {isArabic ? `الإجمالي: ${total}` : `Total: ${total}`}
+          </div>
+          <div className="flex items-center gap-2">
+            <button
+              onClick={() => setPage((p) => Math.max(1, p - 1))}
+              disabled={page <= 1}
+              className={`px-3 py-1.5 rounded-lg border text-sm transition-colors ${page <= 1 ? 'text-gray-400 border-gray-200 cursor-not-allowed' : 'text-gray-700 border-gray-300 hover:bg-gray-50'}`}
+            >
+              {isArabic ? 'السابق' : 'Prev'}
+            </button>
+            <div className={`text-sm text-gray-700 ${isArabic ? 'font-cairo' : ''}`}>
+              {page} / {lastPage}
+            </div>
+            <button
+              onClick={() => setPage((p) => Math.min(lastPage, p + 1))}
+              disabled={page >= lastPage}
+              className={`px-3 py-1.5 rounded-lg border text-sm transition-colors ${page >= lastPage ? 'text-gray-400 border-gray-200 cursor-not-allowed' : 'text-gray-700 border-gray-300 hover:bg-gray-50'}`}
+            >
+              {isArabic ? 'التالي' : 'Next'}
+            </button>
+          </div>
+        </div>
       )}
     </div>
   );

@@ -104,6 +104,11 @@ const AnimatedButton: React.FC<AnimatedButtonProps> = ({
     onDragEnd,
     ...motionProps 
   } = props;
+  void onAnimationStart;
+  void onAnimationEnd;
+  void onDragStart;
+  void onDrag;
+  void onDragEnd;
 
   return (
     <motion.button
@@ -240,6 +245,5 @@ const AnimatedButton: React.FC<AnimatedButtonProps> = ({
 };
 
 export default AnimatedButton;
-
 
 

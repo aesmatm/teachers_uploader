@@ -2,14 +2,13 @@
 
 namespace App\Http\Controllers;
 
-use App\Models\Subject;
-use App\Models\Teacher;
-use App\Models\Grade;
-use App\Models\File;
 use App\Models\Classroom;
 use App\Models\ClassroomViewerSetting;
+use App\Models\File;
+use App\Models\Grade;
+use App\Models\Subject;
+use App\Models\Teacher;
 use App\Models\ViewerAuditLog;
-use Carbon\Carbon;
 use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -25,7 +24,7 @@ class ViewerController extends Controller
     {
         $classroom = $request->get('viewer_classroom');
 
-        if (!$classroom) {
+        if (! $classroom) {
             return response()->json([
                 'data' => [
                     'teaching_mode_enabled' => false,
@@ -223,15 +222,15 @@ class ViewerController extends Controller
         $subject = Subject::findOrFail($subjectId);
 
         // Check if subject is allowed for this classroom
-        if ($classroom && !$this->isSubjectAllowed($classroom, $subjectId)) {
+        if ($classroom && ! $this->isSubjectAllowed($classroom, $subjectId)) {
             return response()->json([
                 'message' => 'Subject not allowed for this classroom',
-                'error' => 'SUBJECT_NOT_ALLOWED'
+                'error' => 'SUBJECT_NOT_ALLOWED',
             ], 403);
         }
 
         $teachersQuery = Teacher::select('teachers.*');
-        
+
         if ($gradeId) {
             $teachersQuery->selectRaw('(
                 SELECT COUNT(*) 
@@ -248,22 +247,22 @@ class ViewerController extends Controller
                 AND files.subject_id = ?
             ) as files_count', [$subjectId]);
         }
-            
+
         $teachersQuery->whereExists(function ($query) use ($subjectId, $gradeId, $classroom) {
-                $query->select(DB::raw(1))
-                    ->from('files')
-                    ->whereColumn('files.teacher_id', 'teachers.id')
-                    ->where('files.subject_id', $subjectId);
+            $query->select(DB::raw(1))
+                ->from('files')
+                ->whereColumn('files.teacher_id', 'teachers.id')
+                ->where('files.subject_id', $subjectId);
 
-                if ($gradeId) {
-                    $query->where('files.grade_id', $gradeId);
-                }
+            if ($gradeId) {
+                $query->where('files.grade_id', $gradeId);
+            }
 
-                // Apply classroom settings filters
-                if ($classroom) {
-                    $this->applyClassroomFilters($query, $classroom);
-                }
-            });
+            // Apply classroom settings filters
+            if ($classroom) {
+                $this->applyClassroomFilters($query, $classroom);
+            }
+        });
 
         // Apply classroom settings to teacher list
         if ($classroom) {
@@ -311,16 +310,16 @@ class ViewerController extends Controller
 
         // Check if subject and teacher are allowed for this classroom
         if ($classroom) {
-            if (!$this->isSubjectAllowed($classroom, $subjectId)) {
+            if (! $this->isSubjectAllowed($classroom, $subjectId)) {
                 return response()->json([
                     'message' => 'Subject not allowed for this classroom',
-                    'error' => 'SUBJECT_NOT_ALLOWED'
+                    'error' => 'SUBJECT_NOT_ALLOWED',
                 ], 403);
             }
-            if (!$this->isTeacherAllowed($classroom, $teacherId)) {
+            if (! $this->isTeacherAllowed($classroom, $teacherId)) {
                 return response()->json([
                     'message' => 'Teacher not allowed for this classroom',
-                    'error' => 'TEACHER_NOT_ALLOWED'
+                    'error' => 'TEACHER_NOT_ALLOWED',
                 ], 403);
             }
         }
@@ -391,10 +390,10 @@ class ViewerController extends Controller
             $subjectId = $request->get('subject_id');
 
             // Check if subject is allowed for this classroom
-            if ($classroom && !$this->isSubjectAllowed($classroom, $subjectId)) {
+            if ($classroom && ! $this->isSubjectAllowed($classroom, $subjectId)) {
                 return response()->json([
                     'message' => 'Subject not allowed for this classroom',
-                    'error' => 'SUBJECT_NOT_ALLOWED'
+                    'error' => 'SUBJECT_NOT_ALLOWED',
                 ], 403);
             }
 
@@ -405,10 +404,10 @@ class ViewerController extends Controller
             $teacherId = $request->get('teacher_id');
 
             // Check if teacher is allowed for this classroom
-            if ($classroom && !$this->isTeacherAllowed($classroom, $teacherId)) {
+            if ($classroom && ! $this->isTeacherAllowed($classroom, $teacherId)) {
                 return response()->json([
                     'message' => 'Teacher not allowed for this classroom',
-                    'error' => 'TEACHER_NOT_ALLOWED'
+                    'error' => 'TEACHER_NOT_ALLOWED',
                 ], 403);
             }
 
@@ -423,10 +422,10 @@ class ViewerController extends Controller
             $fileType = $request->get('file_type');
 
             // Check if file type is allowed for this classroom
-            if ($classroom && !$this->isFileTypeAllowed($classroom, $fileType)) {
+            if ($classroom && ! $this->isFileTypeAllowed($classroom, $fileType)) {
                 return response()->json([
                     'message' => 'File type not allowed for this classroom',
-                    'error' => 'FILE_TYPE_NOT_ALLOWED'
+                    'error' => 'FILE_TYPE_NOT_ALLOWED',
                 ], 403);
             }
 
@@ -446,7 +445,7 @@ class ViewerController extends Controller
                     'file_name' => $file->file_name,
                     'file_type' => $file->file_type,
                     'file_size' => $file->file_size,
-                    'local_path' => str_replace('/', '\\', storage_path('app/' . $file->file_path)),
+                    'local_path' => str_replace('/', '\\', storage_path('app/'.$file->file_path)),
                     'created_at' => $file->created_at ? $file->created_at->toISOString() : null,
                     'teacher' => $file->teacher ? [
                         'id' => $file->teacher->id,
@@ -505,15 +504,15 @@ class ViewerController extends Controller
 
         // Check if file is allowed for this classroom
         if ($classroom) {
-            if (!$this->isFileAllowed($classroom, $file)) {
+            if (! $this->isFileAllowed($classroom, $file)) {
                 return response()->json([
                     'message' => 'File not allowed for this classroom',
-                    'error' => 'FILE_NOT_ALLOWED'
+                    'error' => 'FILE_NOT_ALLOWED',
                 ], 403);
             }
         }
 
-        if (!$file->file_path || !Storage::disk('local')->exists($file->file_path)) {
+        if (! $file->file_path || ! Storage::disk('local')->exists($file->file_path)) {
             return response()->json([
                 'message' => 'File not found',
             ], 404);
@@ -532,12 +531,12 @@ class ViewerController extends Controller
             );
         }
 
-        $filePath = storage_path('app/' . $file->file_path);
+        $filePath = storage_path('app/'.$file->file_path);
         $mimeType = $this->getMimeType($file->file_type, $file->file_name);
 
         return response()->file($filePath, [
             'Content-Type' => $mimeType,
-            'Content-Disposition' => 'inline; filename="' . $file->file_name . '"',
+            'Content-Disposition' => 'inline; filename="'.$file->file_name.'"',
         ]);
     }
 
@@ -628,13 +627,13 @@ class ViewerController extends Controller
         }
 
         // Apply filters (null = not restricted, so only filter if array is not empty)
-        if (!empty($allowedSubjects)) {
+        if (! empty($allowedSubjects)) {
             $query->whereIn('subject_id', $allowedSubjects);
         }
-        if (!empty($allowedTeachers)) {
+        if (! empty($allowedTeachers)) {
             $query->whereIn('teacher_id', $allowedTeachers);
         }
-        if (!empty($allowedFileTypes)) {
+        if (! empty($allowedFileTypes)) {
             $query->whereIn('file_type', $allowedFileTypes);
         }
     }
@@ -651,7 +650,7 @@ class ViewerController extends Controller
             ->unique()
             ->toArray();
 
-        if (!empty($settings)) {
+        if (! empty($settings)) {
             $query->whereIn('subjects.id', $settings);
         }
 
@@ -670,7 +669,7 @@ class ViewerController extends Controller
             ->unique()
             ->toArray();
 
-        if (!empty($settings)) {
+        if (! empty($settings)) {
             $query->whereIn('teachers.id', $settings);
         }
 
@@ -694,7 +693,7 @@ class ViewerController extends Controller
         // Check if any setting allows this subject (null = allow all)
         $hasSubjectRestriction = $settings->whereNotNull('allow_subject_id')->isNotEmpty();
 
-        if (!$hasSubjectRestriction) {
+        if (! $hasSubjectRestriction) {
             // No subject restrictions
             return true;
         }
@@ -720,7 +719,7 @@ class ViewerController extends Controller
         // Check if any setting allows this teacher (null = allow all)
         $hasTeacherRestriction = $settings->whereNotNull('allow_teacher_id')->isNotEmpty();
 
-        if (!$hasTeacherRestriction) {
+        if (! $hasTeacherRestriction) {
             // No teacher restrictions
             return true;
         }
@@ -746,7 +745,7 @@ class ViewerController extends Controller
         // Check if any setting allows this file type (null = allow all)
         $hasFileTypeRestriction = $settings->whereNotNull('allow_file_type')->isNotEmpty();
 
-        if (!$hasFileTypeRestriction) {
+        if (! $hasFileTypeRestriction) {
             // No file type restrictions
             return true;
         }
@@ -761,17 +760,17 @@ class ViewerController extends Controller
     private function isFileAllowed(Classroom $classroom, File $file): bool
     {
         // Check subject
-        if (!$this->isSubjectAllowed($classroom, $file->subject_id)) {
+        if (! $this->isSubjectAllowed($classroom, $file->subject_id)) {
             return false;
         }
 
         // Check teacher
-        if (!$this->isTeacherAllowed($classroom, $file->teacher_id)) {
+        if (! $this->isTeacherAllowed($classroom, $file->teacher_id)) {
             return false;
         }
 
         // Check file type
-        if (!$this->isFileTypeAllowed($classroom, $file->file_type)) {
+        if (! $this->isFileTypeAllowed($classroom, $file->file_type)) {
             return false;
         }
 
@@ -811,16 +810,17 @@ class ViewerController extends Controller
         $event = $request->input('event'); // 'started' or 'stopped'
         $fileId = $request->input('file_id');
 
-        // Log request details for debugging
-        Log::info('Teaching mode event request', [
-            'event' => $event,
-            'file_id' => $fileId,
-            'has_classroom' => $classroom ? true : false,
-            'classroom_id' => $classroom?->id,
-            'token_present' => $request->has('viewer_token'),
-        ]);
+        if (app()->environment('local', 'development')) {
+            Log::info('Teaching mode event request', [
+                'event' => $event,
+                'file_id' => $fileId,
+                'has_classroom' => $classroom ? true : false,
+                'classroom_id' => $classroom?->id,
+                'token_present' => $request->has('viewer_token'),
+            ]);
+        }
 
-        if (!$classroom) {
+        if (! $classroom) {
             // In development, try to get classroom from token or create a default one
             if (app()->environment('local', 'development')) {
                 $viewerToken = $request->get('viewer_token');
@@ -832,19 +832,19 @@ class ViewerController extends Controller
                 }
             }
 
-            if (!$classroom) {
+            if (! $classroom) {
                 return response()->json([
                     'message' => 'Classroom not found',
-                    'error' => 'CLASSROOM_NOT_FOUND'
+                    'error' => 'CLASSROOM_NOT_FOUND',
                 ], 404);
             }
         }
 
         // Check if teaching mode is enabled for this classroom
-        if (!$classroom->teaching_mode_enabled) {
+        if (! $classroom->teaching_mode_enabled) {
             return response()->json([
                 'message' => 'Teaching mode is disabled for this classroom',
-                'error' => 'TEACHING_MODE_DISABLED'
+                'error' => 'TEACHING_MODE_DISABLED',
             ], 403);
         }
 

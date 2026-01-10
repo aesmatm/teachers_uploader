@@ -6,13 +6,18 @@ import './i18n';
 import { initApi } from './utils/api';
 import logger from './utils/logger';
 
-initApi().catch((error) => {
-  logger.error('Failed to initialize API:', error);
-});
+async function bootstrap() {
+  await initApi();
 
-ReactDOM.createRoot(document.getElementById('root')!).render(
-  <ErrorBoundary>
-    <App />
-  </ErrorBoundary>
-);
+  ReactDOM.createRoot(document.getElementById('root')!).render(
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
+  );
+}
+
+bootstrap().catch((error) => {
+  logger.error('Failed to initialize API:', error);
+  throw error;
+});
 

@@ -1,3 +1,4 @@
+# Laravel
 /node_modules
 /public/hot
 /public/storage
@@ -17,3 +18,26 @@ yarn-error.log
 /.vscode
 *.log
 /storage/logs/*.log
+/storage/framework/cache/data/*
+/storage/framework/sessions/*
+/storage/framework/views/*
+/storage/app/public/*
+/bootstrap/cache/*
+
+# Viewer / Frontend
+classroom_viewer/node_modules
+classroom_viewer/dist
+classroom_viewer/dist-release
+classroom_viewer/dist-electron
+classroom_viewer/release
+classroom_viewer/dist_new_build*
+classroom_viewer/*.log
+frontend/node_modules
+frontend/dist
+
+# Archives & Temp
+*.tar.gz
+*.zip
+*.sql
+.DS_Store
+Thumbs.db
